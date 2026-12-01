@@ -41,6 +41,14 @@
       "date": "2026-11-26"
     },
     {
+      "product": "K+M Dongle",
+      "version": "1.2.0+0",
+      "file": "K+M_Dongle_v1.2.0_0.bin",
+      "bytes": 132448,
+      "sha256": "406fc613d1c251dbe9c5c64b396d429f04b584736fb748311e30ee0780aab4d1",
+      "date": "2026-12-01"
+    },
+    {
       "product": "K+M Mouse",
       "version": "0.99.0+0",
       "file": "K+M_Mouse_v0.99.0_0.bin",
