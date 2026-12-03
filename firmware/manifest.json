@@ -9,6 +9,22 @@
       "date": "2026-11-26"
     },
     {
+      "product": "F03 Dongle",
+      "version": "0.4.0+0",
+      "file": "F03_Dongle_v0.4.0_0.bin",
+      "bytes": 127344,
+      "sha256": "ef3ff56c88903d2209ede22eabba6b0e21b003eacc2b5568703c7917a98c0205",
+      "date": "2026-12-03"
+    },
+    {
+      "product": "F03 Mouse",
+      "version": "0.4.0+0",
+      "file": "F03_Mouse_v0.4.0_0.bin",
+      "bytes": 332308,
+      "sha256": "699eea06fce831abda4702834be45bff01e6e969172482dd70ad74ceb3bd73bb",
+      "date": "2026-12-03"
+    },
+    {
       "product": "GM851 Dongle",
       "version": "0.95.0+0",
       "file": "GM851_Dongle_v0.95.0_0.bin",
