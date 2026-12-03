@@ -17,11 +17,27 @@
       "date": "2026-12-03"
     },
     {
+      "product": "F03 Dongle",
+      "version": "0.5.0+0",
+      "file": "F03_Dongle_v0.5.0_0.bin",
+      "bytes": 127984,
+      "sha256": "525bde310afedc0cfc5a19ce0f546073180ef8b9fa81cffd9b6805fe2d0995b0",
+      "date": "2026-12-03"
+    },
+    {
       "product": "F03 Mouse",
       "version": "0.4.0+0",
       "file": "F03_Mouse_v0.4.0_0.bin",
       "bytes": 332308,
       "sha256": "699eea06fce831abda4702834be45bff01e6e969172482dd70ad74ceb3bd73bb",
+      "date": "2026-12-03"
+    },
+    {
+      "product": "F03 Mouse",
+      "version": "0.5.0+0",
+      "file": "F03_Mouse_v0.5.0_0.bin",
+      "bytes": 332308,
+      "sha256": "d60c466dec36e58351f33262010dab5209c81d8d7f76eeeeac25993c4e58682f",
       "date": "2026-12-03"
     },
     {
