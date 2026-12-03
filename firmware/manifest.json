@@ -9,6 +9,14 @@
       "date": "2026-11-26"
     },
     {
+      "product": "F03",
+      "version": "0.6.0+0",
+      "file": "F03_v0.6.0_0.bin",
+      "bytes": 332292,
+      "sha256": "74a97dd98d04d8d65473017e5c825c9d31976a5b2b9ac495aa3699eee2cde6c1",
+      "date": "2026-12-03"
+    },
+    {
       "product": "F03 Dongle",
       "version": "0.4.0+0",
       "file": "F03_Dongle_v0.4.0_0.bin",
@@ -22,6 +30,14 @@
       "file": "F03_Dongle_v0.5.0_0.bin",
       "bytes": 127984,
       "sha256": "525bde310afedc0cfc5a19ce0f546073180ef8b9fa81cffd9b6805fe2d0995b0",
+      "date": "2026-12-03"
+    },
+    {
+      "product": "F03 Dongle",
+      "version": "0.6.0+0",
+      "file": "F03_Dongle_v0.6.0_0.bin",
+      "bytes": 127984,
+      "sha256": "b596e2c0451cc39e080c4c64959cdf80bfa9fc255d35f88e211bd34414c06416",
       "date": "2026-12-03"
     },
     {

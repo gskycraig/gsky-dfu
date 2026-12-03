@@ -566,14 +566,14 @@
             <strong data-en="Note">注意</strong>
             <ul data-l="zh">
               <li>更新時不要拔線、不要關掉這個網頁；先關掉 ap_web、dfu_gui 等同時連著裝置的工具。</li>
-              <li>網頁依裝置的產品名稱（GM851 Mouse、Ex02 Mouse、GM855 Mouse、F03 Mouse、K+M Mouse 和各自的 Dongle）只給同一機種的韌體。Ex02 在 0.95 以前、GM855GT 在 0.8 以前、K+M（8M1K）在 0.99 以前的韌體還叫「GM851」，這些板子第一次換到新名稱要用 SWD 或 <code>dfu_hid_update.py … --any-model</code>。</li>
+              <li>網頁依裝置的產品名稱（GM851 Mouse、Ex02 Mouse、GM855 Mouse、F03、K+M Mouse 和各自的 Dongle）只給同一機種的韌體。F03 在 0.5 以前叫「F03 Mouse」，網頁一樣當成 F03。Ex02 在 0.95 以前、GM855GT 在 0.8 以前、K+M（8M1K）在 0.99 以前的韌體還叫「GM851」，這些板子第一次換到新名稱要用 SWD 或 <code>dfu_hid_update.py … --any-model</code>。</li>
               <li>線上韌體放在這個網頁旁邊的 <code>firmware/</code>（清單 <code>manifest.json</code>，用 <code>tools/make_dfu_site.py</code> 產生）；直接開本機的 .html 時改從 <code>https://gskycraig.github.io/gsky-dfu/</code> 讀取（要能上網）。</li>
               <li>滑鼠更新完會自動確認新版本；新版開不了機時，下次重開會自動退回舊版。</li>
               <li>dongle 沒有「退回上一版」，也不回報映像大小，只檢查版本號。</li>
             </ul>
             <ul data-l="en">
               <li>Do not unplug the cable or close this page during an update; first close ap_web, dfu_gui and any other tool connected to the device.</li>
-              <li>The page only offers firmware of the same model, by the device's product name (GM851 Mouse, Ex02 Mouse, GM855 Mouse, F03 Mouse, K+M Mouse and their dongles). Ex02 before 0.95, GM855GT before 0.8 and K+M (8M1K) before 0.99 still call themselves “GM851”; the first update of those boards to the new name needs SWD or <code>dfu_hid_update.py … --any-model</code>.</li>
+              <li>The page only offers firmware of the same model, by the device's product name (GM851 Mouse, Ex02 Mouse, GM855 Mouse, F03, K+M Mouse and their dongles). F03 before 0.6 is “F03 Mouse”, which the page takes for F03. Ex02 before 0.95, GM855GT before 0.8 and K+M (8M1K) before 0.99 still call themselves “GM851”; the first update of those boards to the new name needs SWD or <code>dfu_hid_update.py … --any-model</code>.</li>
               <li>Online firmware sits next to this page in <code>firmware/</code> (list <code>manifest.json</code>, made by <code>tools/make_dfu_site.py</code>); a page opened as a local .html file reads it from <code>https://gskycraig.github.io/gsky-dfu/</code> instead (needs the internet).</li>
               <li>The mouse confirms the new version by itself after an update; if the new one cannot boot, the next restart goes back to the old one.</li>
               <li>The dongle has no “Roll back” and does not report its image size; only the version number is checked.</li>
@@ -868,17 +868,22 @@
 
 <script>
 'use strict';
-const VID = 0x1915, PID_MOUSE = 0x700F, PID_DONGLE = 0x7010, PAGE = 0xFF0A;
+// F03 0.6 (user 2026-12-03): its own PIDs, mouse 700D / dongle 700E; the others 700F / 7010.
+const VID = 0x1915, PIDS_MOUSE = [0x700F, 0x700D], PIDS_DONGLE = [0x7010, 0x700E], PAGE = 0xFF0A;
 const REPORT = 64, DATA = 60, TIMEOUT_MS = 3000, RETRIES = 3;
 const MCUBOOT_MAGIC = 0x96F3B83D;
 // The USB product strings images carry (dfu_hid_update.py TAGS), one per model (user
 // 2026-11-25: Ex02 "Ex02 Mouse" from GM851GT 0.95, GM855GT its own from 0.8; 8M1K "K+M ..." from 0.99). A build may
 // add a suffix to the device's ("... QT"), so the device's name is matched by its start;
 // none of these may start or contain another. A device with none of them is not updated.
+// F03 0.6 (user 2026-12-03): the mouse is just "F03" - in an image it is found only with
+// its NUL (EXACT), since "F03 Dongle" holds it; a device still called "F03 Mouse" (0.5
+// and before) starts with it, so the page takes it for F03.
 const TAGS = {
-  mouse: ['F03 Mouse', 'GM851 Mouse', 'GM855 Mouse', 'Ex02 Mouse', 'K+M Mouse'],
+  mouse: ['F03', 'GM851 Mouse', 'GM855 Mouse', 'Ex02 Mouse', 'K+M Mouse'],
   dongle: ['F03 Dongle', 'GM851 Dongle', 'GM855 Dongle', 'K+M Dongle'],
 };
+const EXACT = ['F03'];
 
 const $ = id => document.getElementById(id);
 const h2 = v => v.toString(16).padStart(2, '0').toUpperCase();
@@ -891,7 +896,7 @@ const nf = n => n.toLocaleString('en-US');
 
 let dev = null;        // the open HIDDevice
 let role = null;       // 'mouse' | 'dongle'
-let devTag = null;     // the product string family of the device ('F03 Mouse', ...)
+let devTag = null;     // the product string family of the device ('F03', ...)
 let running = null;    // { ver, size } (mouse) or { ver, major, minor } (dongle)
 let previous = null;   // mouse: { ver, size, usable }
 let img = null;        // { name, bytes, ver, size, tags }
@@ -1119,7 +1124,7 @@ function notify(b) {
 let keyPresses = 0;
 
 // ── Device ──────────────────────────────────────────────────────────────────
-const vendorIf = d => d.vendorId === VID && (d.productId === PID_MOUSE || d.productId === PID_DONGLE) &&
+const vendorIf = d => d.vendorId === VID && (PIDS_MOUSE.includes(d.productId) || PIDS_DONGLE.includes(d.productId)) &&
   d.collections.some(c => c.usagePage === PAGE);
 
 async function openDev(d) {
@@ -1129,7 +1134,7 @@ async function openDev(d) {
   piLoaded = false;
   apLoaded = {};
   apAuto = false;
-  role = d.productId === PID_DONGLE ? 'dongle' : 'mouse';
+  role = PIDS_DONGLE.includes(d.productId) ? 'dongle' : 'mouse';
   devTag = TAGS[role].find(t => (d.productName || '').startsWith(t)) || null;
 }
 async function closeDev() {
@@ -1215,11 +1220,11 @@ $('btnConnect').onclick = async () => {
   if (!('hid' in navigator)) { $('unsupported').hidden = false; return; }
   try {
     const list = await navigator.hid.requestDevice({
-      filters: [PID_MOUSE, PID_DONGLE].map(p => ({ vendorId: VID, productId: p, usagePage: PAGE })),
+      filters: [...PIDS_MOUSE, ...PIDS_DONGLE].map(p => ({ vendorId: VID, productId: p, usagePage: PAGE })),
     });
     const d = list.find(vendorIf);
     if (!d) { log(T('沒有選到裝置', 'No device chosen'), 'system'); return; }
-    if (d.productId === PID_MOUSE && !d.productName) {
+    if (PIDS_MOUSE.includes(d.productId) && !d.productName) {
       throw Err(T('這是藍牙連線的滑鼠，藍牙不能更新、產測或設定。請用 USB 線連接滑鼠。',
         'This mouse is connected over Bluetooth, which can neither update, test nor change settings. Connect the mouse with its USB cable.'));
     }
@@ -1268,7 +1273,7 @@ function useImage(name, bytes, source) {
   }
   const ver = `${bytes[20]}.${bytes[21]}.${le16(bytes, 22)}+${le32(bytes, 24)}`;
   const size = le32(bytes, 12);
-  const tags = [...TAGS.mouse, ...TAGS.dongle].filter(t => findBytes(bytes, t));
+  const tags = [...TAGS.mouse, ...TAGS.dongle].filter(t => findBytes(bytes, EXACT.includes(t) ? t + '\0' : t));
   img = { name, bytes, ver, size, tags, source };
   kv('imgKv', [
     [T('版本', 'Version'), ver],
@@ -1441,15 +1446,18 @@ function ask({ title, from, to, note, yes = T('確定', 'OK'), danger = false })
 
 // ── Wait for the device to come back (reboot + MCUboot swap) ─────────────────
 // Not seen leaving within 15 s: it was already back or never left - the version tells.
+// F03 0.6: the same role under its other PID too (0.5 -> 0.6 changes it; the page then
+// sees it only if it was allowed before - else this times out and asks to reconnect).
 async function waitBack(pid, sec = 60) {
+  const fam = PIDS_DONGLE.includes(pid) ? PIDS_DONGLE : PIDS_MOUSE;
   const t0 = Date.now();
   let gone = false;
   while (Date.now() - t0 < sec * 1000) {
-    const here = (await navigator.hid.getDevices()).filter(d => d.productId === pid && vendorIf(d));
+    const here = (await navigator.hid.getDevices()).filter(d => fam.includes(d.productId) && vendorIf(d));
     gone = gone || here.length === 0 || Date.now() - t0 > 15000;
     if (gone && here.length) {
       await sleep(2000);                   // the new image confirms itself in its init
-      const d = (await navigator.hid.getDevices()).find(x => x.productId === pid && vendorIf(x));
+      const d = (await navigator.hid.getDevices()).find(x => fam.includes(x.productId) && vendorIf(x));
       if (!d) continue;
       await openDev(d);
       return true;
