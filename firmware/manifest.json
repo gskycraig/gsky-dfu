@@ -175,6 +175,14 @@
       "bytes": 127284,
       "sha256": "83c4ff64d0e19d72a5c4be887aeb26b3a17812c80b774fa1cf86c3a548029652",
       "date": "2026-12-04"
+    },
+    {
+      "product": "RYVE WIRED",
+      "version": "0.13.0+0",
+      "file": "RYVE_WIRED_v0.13.0_0.bin",
+      "bytes": 183428,
+      "sha256": "655eaff2563f0c6dab84ca3258afedef53cc243e8718c74d4617d2c6febf9c36",
+      "date": "2026-12-04"
     }
   ]
 }
