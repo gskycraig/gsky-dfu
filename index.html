@@ -566,14 +566,14 @@
             <strong data-en="Note">注意</strong>
             <ul data-l="zh">
               <li>更新時不要拔線、不要關掉這個網頁；先關掉 ap_web、dfu_gui 等同時連著裝置的工具。</li>
-              <li>網頁依裝置的產品名稱（GM851 Mouse、Ex02 Mouse、GM855 Mouse、F03、K+M Mouse 和各自的 Dongle）只給同一機種的韌體。F03 在 0.5 以前叫「F03 Mouse」，網頁一樣當成 F03。Ex02 在 0.95 以前、GM855GT 在 0.8 以前、K+M（8M1K）在 0.99 以前的韌體還叫「GM851」，這些板子第一次換到新名稱要用 SWD 或 <code>dfu_hid_update.py … --any-model</code>。</li>
+              <li>網頁依裝置的產品名稱（GM851 Mouse、Ex02 Mouse、RYVE WIRED、F03、K+M Mouse 和各自的 Dongle，RYVE WIRED 的 Dongle 叫 RYVE）只給同一機種的韌體。F03 在 0.5 以前叫「F03 Mouse」，網頁一樣當成 F03。GM855 在 0.12 以前叫「GM855 Mouse／GM855 Dongle」，網頁當成 RYVE WIRED／RYVE。Ex02 在 0.95 以前、GM855GT 在 0.8 以前、K+M（8M1K）在 0.99 以前的韌體還叫「GM851」，這些板子第一次換到新名稱要用 SWD 或 <code>dfu_hid_update.py … --any-model</code>。</li>
               <li>線上韌體放在這個網頁旁邊的 <code>firmware/</code>（清單 <code>manifest.json</code>，用 <code>tools/make_dfu_site.py</code> 產生）；直接開本機的 .html 時改從 <code>https://gskycraig.github.io/gsky-dfu/</code> 讀取（要能上網）。</li>
               <li>滑鼠更新完會自動確認新版本；新版開不了機時，下次重開會自動退回舊版。</li>
               <li>dongle 沒有「退回上一版」，也不回報映像大小，只檢查版本號。</li>
             </ul>
             <ul data-l="en">
               <li>Do not unplug the cable or close this page during an update; first close ap_web, dfu_gui and any other tool connected to the device.</li>
-              <li>The page only offers firmware of the same model, by the device's product name (GM851 Mouse, Ex02 Mouse, GM855 Mouse, F03, K+M Mouse and their dongles). F03 before 0.6 is “F03 Mouse”, which the page takes for F03. Ex02 before 0.95, GM855GT before 0.8 and K+M (8M1K) before 0.99 still call themselves “GM851”; the first update of those boards to the new name needs SWD or <code>dfu_hid_update.py … --any-model</code>.</li>
+              <li>The page only offers firmware of the same model, by the device's product name (GM851 Mouse, Ex02 Mouse, RYVE WIRED, F03, K+M Mouse and their dongles; RYVE WIRED's is RYVE). F03 before 0.6 is “F03 Mouse”, which the page takes for F03. GM855 up to 0.12 is “GM855 Mouse / GM855 Dongle”, which the page takes for RYVE WIRED / RYVE. Ex02 before 0.95, GM855GT before 0.8 and K+M (8M1K) before 0.99 still call themselves “GM851”; the first update of those boards to the new name needs SWD or <code>dfu_hid_update.py … --any-model</code>.</li>
               <li>Online firmware sits next to this page in <code>firmware/</code> (list <code>manifest.json</code>, made by <code>tools/make_dfu_site.py</code>); a page opened as a local .html file reads it from <code>https://gskycraig.github.io/gsky-dfu/</code> instead (needs the internet).</li>
               <li>The mouse confirms the new version by itself after an update; if the new one cannot boot, the next restart goes back to the old one.</li>
               <li>The dongle has no “Roll back” and does not report its image size; only the version number is checked.</li>
@@ -869,7 +869,7 @@
 <script>
 'use strict';
 // F03 0.6 (user 2026-12-03): its own PIDs, mouse 700D / dongle 700E; the others 700F / 7010.
-const VID = 0x1915, PIDS_MOUSE = [0x700F, 0x700D], PIDS_DONGLE = [0x7010, 0x700E], PAGE = 0xFF0A;
+const VID = 0x1915, PIDS_MOUSE = [0x700F, 0x700D, 0x800F], PIDS_DONGLE = [0x7010, 0x700E, 0x8010], PAGE = 0xFF0A;
 const REPORT = 64, DATA = 60, TIMEOUT_MS = 3000, RETRIES = 3;
 const MCUBOOT_MAGIC = 0x96F3B83D;
 // The USB product strings images carry (dfu_hid_update.py TAGS), one per model (user
@@ -879,11 +879,15 @@ const MCUBOOT_MAGIC = 0x96F3B83D;
 // F03 0.6 (user 2026-12-03): the mouse is just "F03" - in an image it is found only with
 // its NUL (EXACT), since "F03 Dongle" holds it; a device still called "F03 Mouse" (0.5
 // and before) starts with it, so the page takes it for F03.
+// GM855GT 0.13 (user 2026-12-04): the GM855 is "RYVE WIRED" (0x800F) / "RYVE" (0x8010); in
+// an image "RYVE" is found only with its NUL ("RYVE WIRED" holds it). A device still called
+// "GM855 Mouse" / "GM855 Dongle" is the same model (ALIAS): it gets the RYVE images.
 const TAGS = {
-  mouse: ['F03', 'GM851 Mouse', 'GM855 Mouse', 'Ex02 Mouse', 'K+M Mouse'],
-  dongle: ['F03 Dongle', 'GM851 Dongle', 'GM855 Dongle', 'K+M Dongle'],
+  mouse: ['F03', 'GM851 Mouse', 'GM855 Mouse', 'Ex02 Mouse', 'K+M Mouse', 'RYVE WIRED'],
+  dongle: ['F03 Dongle', 'GM851 Dongle', 'GM855 Dongle', 'K+M Dongle', 'RYVE'],
 };
-const EXACT = ['F03'];
+const EXACT = ['F03', 'RYVE'];
+const ALIAS = { 'GM855 Mouse': 'RYVE WIRED', 'GM855 Dongle': 'RYVE' };
 
 const $ = id => document.getElementById(id);
 const h2 = v => v.toString(16).padStart(2, '0').toUpperCase();
@@ -1136,6 +1140,7 @@ async function openDev(d) {
   apAuto = false;
   role = PIDS_DONGLE.includes(d.productId) ? 'dongle' : 'mouse';
   devTag = TAGS[role].find(t => (d.productName || '').startsWith(t)) || null;
+  devTag = ALIAS[devTag] || devTag;
 }
 async function closeDev() {
   if (!dev) return;
@@ -1658,7 +1663,7 @@ $('mpReset').onclick = () => act(async () => {
 const LED_B3_FROM = {
   'GM851 Mouse': 0x0098, 'Ex02 Mouse': 0x0098, 'GM851 Dongle': 0x0098,
   'F03': 0x0011, 'F03 Dongle': 0x0011,
-  'GM855 Mouse': 0x0012, 'GM855 Dongle': 0x0012,
+  'GM855 Mouse': 0x0012, 'GM855 Dongle': 0x0012, 'RYVE WIRED': 0x0012, 'RYVE': 0x0012,
   'K+M Mouse': 0x0108, 'K+M Dongle': 0x0108,
 };
 async function ledB3() {
