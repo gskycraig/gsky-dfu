@@ -313,6 +313,9 @@
   .ap-table td.desc { color: var(--muted); }
   input.hex { width: 3.2em; font-family: var(--font-code); text-transform: uppercase; text-align: center; }
   input[type=number].narrow { width: 5.5em; }
+  .py-row input[type=range] { flex: 1 1 180px; min-width: 140px; accent-color: var(--bar); }
+  .py-row .py-ico { width: 26px; height: 42px; color: var(--muted); flex: none; }
+  .py-row .py-ico circle { color: var(--bar); }
   input[type=color] { width: 40px; height: 26px; padding: 0 2px; border: 1px solid var(--border); background: transparent; }
   textarea { width: 100%; font-family: var(--font-code); font-size: 12px; }
   .keys-grid { display: grid; gap: 12px; grid-template-columns: minmax(0, 1.5fr) minmax(240px, 1fr); align-items: start; }
@@ -740,6 +743,13 @@
               <label><input type="checkbox" id="apRipple"> <span data-en="Ripple control">波紋控制</span></label>
               <label><span data-en="Sensor angle">傳感器旋轉</span> <input type="number" id="apAngle" class="narrow" min="-90" max="90" value="0"> <span data-en="°">度</span></label>
             </div>
+            <div class="row py-row">
+              <label><input type="checkbox" id="apPyEn"> <span data-en="Virtual sensor offset">傳感器虛擬偏移</span></label>
+              <input type="range" id="apPyRange" min="-100" max="100" step="1" value="0" aria-label="Virtual sensor offset">
+              <input type="number" id="apPyOff" class="narrow" min="-100" max="100" value="0">
+              <svg class="py-ico" viewBox="0 0 32 52" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="2" width="26" height="48" rx="13"/><line x1="16" y1="5" x2="16" y2="47" stroke-dasharray="1.5 2.5" stroke-width="1"/><circle id="apPyDot" cx="16" cy="26" r="2.6" fill="currentColor" stroke="none"/></svg>
+            </div>
+            <p class="note" data-en="Moves the sensor's virtual centre along the mouse (−100 back … +100 front). Acts on RYVE WIRED from 0.15: only the sensor's X DPI is rewritten (−100 = ×0.80, +100 = ×1.20), the DPI table stays as it is. Other models only store the value.">調整感測器的虛擬中心點前後位置（-100 往後～+100 往前）。RYVE WIRED 0.15 起有作用：只改寫感測器的 X DPI（-100 = ×0.80，+100 = ×1.20），DPI 表不變。其他機種只儲存這個值。</p>
             <div class="table-wrap"><table id="apDpi" class="ap-table">
               <thead><tr><th data-en="Level">段</th><th data-en="On">啟用</th><th>X DPI</th><th>Y DPI</th><th data-en="LED colour">燈色</th></tr></thead><tbody></tbody>
             </table></div>
@@ -1808,7 +1818,7 @@ const KEY_NAMES = [T('左鍵', 'Left'), T('右鍵', 'Right'), T('中鍵', 'Middl
   T('DPI 鍵', 'DPI key'), T('回報率鍵（無）', 'Rate key (none)'), T('配對鍵（無）', 'Pair key (none)'), T('保留', 'Reserved'),
   T('保留', 'Reserved'), T('滾輪上', 'Wheel up'), T('滾輪下', 'Wheel down')];
 // Block offsets (mouse_profile.h SS_* / SY_*).
-const SS = { SNAP: 0, RIPPLE: 1, SYNC: 2, LOD: 7, ANGLE: 8, LEVEL: 9, FLAG: 10, TABLE: 11, RGB: 35, LEN: 55 };
+const SS = { SNAP: 0, RIPPLE: 1, SYNC: 2, LOD: 7, ANGLE: 8, LEVEL: 9, FLAG: 10, TABLE: 11, RGB: 35, PYEN: 53, PYOFF: 54, LEN: 55 };
 const SY = { SLEEP: 0, BLE: 2, WRR: 4, WFLAG: 5, WTAB: 6, LRR: 13, LFLAG: 14, LTAB: 15, FAST: 26,
   LP: 27, LF: 28, RP: 29, RF: 30, OP: 31, OF: 32, BWAKE: 41, MWAKE: 42, WWAKE: 43, WREV: 44, LEN: 52 };
 const is = (c, s2) => r => r[0] === 0x1A && r[1] === c && (s2 === undefined || r[2] === s2);
@@ -1950,6 +1960,18 @@ $('apEraseAll').onclick = () => act(async () => {
   RATES.forEach((r, i) => { $('apWired').add(new Option(r, String(i))); $('apWl').add(new Option(r, String(i))); });
 })();
 
+// Virtual sensor offset (sensor block 53 / 54; GM855GT 0.15): the slider and the box are one
+// value, -100 (back) .. 100 (front); the dot in the mouse outline follows it.
+function pyShow(v) {
+  v = Math.max(-100, Math.min(100, Math.round(+v) || 0));
+  $('apPyRange').value = String(v);
+  $('apPyOff').value = String(v);
+  $('apPyDot').setAttribute('cy', String(26 - v * 0.16));
+  return v;
+}
+$('apPyRange').oninput = () => pyShow($('apPyRange').value);
+$('apPyOff').onchange = () => pyShow($('apPyOff').value);
+
 async function getSen() {
   const b = await request([0x1A, 0x84, prof(), 0x01], r => is(0x84)(r) && r[3] === 0x01);
   senRaw = b.slice(4, 4 + SS.LEN);
@@ -1960,6 +1982,8 @@ async function getSen() {
   $('apSync').checked = !!senRaw[SS.SYNC];
   $('apRipple').checked = !!senRaw[SS.RIPPLE];
   $('apAngle').value = s8(senRaw[SS.ANGLE]);
+  $('apPyEn').checked = !!senRaw[SS.PYEN];
+  pyShow(s8(senRaw[SS.PYOFF]));
   for (let i = 0; i < 6; i++) {
     $('apEn' + i).checked = !!(senRaw[SS.FLAG] & (1 << i));
     $('apX' + i).value = le16(senRaw, SS.TABLE + i * 4);
@@ -1990,6 +2014,8 @@ $('apSetSen').onclick = () => act(async () => {
   const ang = parseInt($('apAngle').value, 10);
   if (!(ang >= -90 && ang <= 90)) throw Err(T('傳感器旋轉要 -90～90 度', 'Sensor angle must be −90–90°'));
   s[SS.ANGLE] = ang & 0xFF;
+  s[SS.PYEN] = $('apPyEn').checked ? 1 : 0;
+  s[SS.PYOFF] = pyShow($('apPyOff').value) & 0xFF;
   await request([0x1A, 0x04, prof(), 0x01, ...s], r => is(0x04)(r) && r[3] === 0x01);
   log(T('Sensor 參數已寫入（未存檔），讀回確認', 'Sensor settings written (not saved); reading back'), 'ok');
   await getSen();

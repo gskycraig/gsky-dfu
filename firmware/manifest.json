@@ -185,6 +185,14 @@
       "date": "2026-12-04"
     },
     {
+      "product": "RYVE",
+      "version": "0.15.0+0",
+      "file": "RYVE_v0.15.0_0.bin",
+      "bytes": 127284,
+      "sha256": "79a884b19fd3d14f6a88ce839cdcd5b829504f7120ab6873e58c97b6b1ff7b89",
+      "date": "2026-12-04"
+    },
+    {
       "product": "RYVE WIRED",
       "version": "0.13.0+0",
       "file": "RYVE_WIRED_v0.13.0_0.bin",
@@ -198,6 +206,14 @@
       "file": "RYVE_WIRED_v0.14.0_0.bin",
       "bytes": 183660,
       "sha256": "774d778d2d97ee4e50eff6369a9d9329aabec8d398797ddb03919d8e5a9cee2d",
+      "date": "2026-12-04"
+    },
+    {
+      "product": "RYVE WIRED",
+      "version": "0.15.0+0",
+      "file": "RYVE_WIRED_v0.15.0_0.bin",
+      "bytes": 183848,
+      "sha256": "047315bc3ff4dd5725040b201c8bf8dce575219e70cfda116e38a525726d23e3",
       "date": "2026-12-04"
     }
   ]
