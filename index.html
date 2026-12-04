@@ -630,10 +630,10 @@
             <div class="grid-form">
               <label><span data-en="Mode">模式</span><select id="rfMode"><option value="100">2.4G 4 Mbps</option><option value="4">BLE 1M</option><option value="8">BLE 2M</option></select></label>
               <label><span data-en="Power (dBm)">功率（dBm）</span><select id="rfPow"><option>8</option><option>4</option><option>2</option><option>0</option></select></label>
-              <label><span data-en="Channel">頻道</span><input type="number" id="rfCh" min="0" max="39" value="0"></label>
+              <label><span data-en="Channel">頻道</span><input type="number" id="rfCh" min="0" max="43" value="19"></label>
               <label><span data-en="Packet">封包</span><select id="rfType"><option value="4">PRBS9</option><option value="5">0xF0</option><option value="6">0xAA</option></select></label>
               <label><span data-en="Length (bytes)">長度（bytes）</span><input type="number" id="rfLen" min="1" max="255" value="35"></label>
-              <label><span data-en="Sweep interval (ms, 0 = fixed)">掃頻間隔（ms，0 固定）</span><input type="number" id="rfSweep" min="0" max="65535" value="0"></label>
+              <label><span data-en="Sweep step (ms, channel 40 only)">掃頻間隔（ms，只用在頻道 40）</span><input type="number" id="rfSweep" min="1" max="65535" value="100"></label>
             </div>
             <div class="row">
               <button class="btn" data-need="wired" id="rfTx" data-en="Transmit">發射</button>
@@ -643,7 +643,7 @@
               <button class="btn" data-need="wired" id="rfStop" data-en="Stop (mouse reboots)">停止（滑鼠重開機）</button>
             </div>
             <div id="rfOut" class="out"></div>
-            <p class="note" data-en="Channel: BLE 0–39 = 2402 + 2n MHz, 2.4G 0–38 = 2403 + 2n MHz. “Sent” on the page does not mean the mouse accepted it; press “Read RX count” and look for “running”.">頻道：BLE 0～39 = 2402 + 2n MHz，2.4G 0～38 = 2403 + 2n MHz。網頁顯示「已送出」不代表滑鼠接受了，按「讀收包數」看「測試進行中」確認。</p>
+            <p class="note" data-en="Channel: BLE 0–39 = 2402 + 2n MHz, 2.4G 0–39 = 2403 + 2n MHz (19 = 2441); 41 / 42 / 43 = 2402 / 2440 / 2480 MHz in any mode; 40 = sweep the whole band (GM851 / Ex02 0.97, F03 0.11, GM855 0.12, K+M 1.8 or later), stepping every “sweep step” ms. Other channels stay on one frequency (as the customer's production tool expects). “Sent” on the page does not mean the mouse accepted it; press “Read RX count” and look for “running”.">頻道：BLE 0～39 = 2402 + 2n MHz，2.4G 0～39 = 2403 + 2n MHz（19 = 2441）；41／42／43 = 2402／2440／2480 MHz，不分模式；40 = 全頻段掃頻（GM851／Ex02 0.97、F03 0.11、GM855 0.12、K+M 1.8 以上），每「掃頻間隔」ms 換一個頻道。其他頻道固定在一個頻率（跟客戶的產測程式一樣）。網頁顯示「已送出」不代表滑鼠接受了，按「讀收包數」看「測試進行中」確認。</p>
           </section>
 
           <section class="sec">
@@ -1652,10 +1652,26 @@ $('mpReset').onclick = () => act(async () => {
   log(T('滑鼠重開機中', 'Mouse rebooting'), 'system');
 });
 
+// AD 02: the customer's production tool sends R G B in B3..B5; mice from these versions (BCD,
+// per model; through a dongle its model's mice) read them there, older ones B4..B6 behind a 00.
+// Ask the mouse (8A 02).
+const LED_B3_FROM = {
+  'GM851 Mouse': 0x0098, 'Ex02 Mouse': 0x0098, 'GM851 Dongle': 0x0098,
+  'F03': 0x0011, 'F03 Dongle': 0x0011,
+  'GM855 Mouse': 0x0012, 'GM855 Dongle': 0x0012,
+  'K+M Mouse': 0x0108, 'K+M Dongle': 0x0108,
+};
+async function ledB3() {
+  const from = LED_B3_FROM[devTag];
+  if (from === undefined) return false;
+  const v = await request([0x1A, 0x8A, 0x02], r => is(0x8A, 0x02)(r) || (role === 'dongle' && is(0x8A, 0x01)(r) && r[3] === 0));
+  return v[2] === 0x02 && le16(v, 3) >= from;
+}
+
 document.querySelectorAll('[data-led]').forEach(b => {
   b.onclick = () => act(async () => {
     const [r, g, bl] = b.dataset.led.split(',').map(Number);
-    await request(AD(0x02, 0x00, r, g, bl), isAd(0x02));
+    await request(await ledB3() ? AD(0x02, r, g, bl) : AD(0x02, 0x00, r, g, bl), isAd(0x02));
     const name = b.textContent.trim();
     log(r || g || bl ? T(`滑鼠燈號：${name}`, `Mouse LED: ${name}`) : T('滑鼠燈號測試結束', 'Mouse LED test ended'), 'ok');
   });
@@ -1685,11 +1701,11 @@ $('keyClear').onclick = resetKeys;
 function rfSend(b3, b4) {
   return act(async () => {
     const mode = +$('rfMode').value, ch = +$('rfCh').value, len = +$('rfLen').value, sw = +$('rfSweep').value;
-    const max = mode === 100 ? 38 : 39;
-    if (!(Number.isInteger(ch) && ch >= 0 && ch <= max)) throw Err(T(`頻道要 0～${max}`, `Channel must be 0–${max}`));
-    if (!(len >= 1 && len <= 255) || !(sw >= 0 && sw <= 65535)) throw Err(T('長度 1～255、掃頻 0～65535', 'Length 1–255, sweep 0–65535'));
+    if (!(Number.isInteger(ch) && ch >= 0 && ch <= 43)) throw Err(T('頻道要 0～43', 'Channel must be 0–43'));
+    if (!(len >= 1 && len <= 255) || !(Number.isInteger(sw) && sw >= 1 && sw <= 65535)) throw Err(T('長度 1～255、掃頻間隔 1～65535', 'Length 1–255, sweep step 1–65535'));
     const type = b3 === 2 ? 3 : +$('rfType').value;
-    await request(AD(0x01, b3, b4, mode, +$('rfPow').value, ch, len, type, 0xFF, 0xFF, sw & 0xFF, sw >> 8), isAd(0x01));
+    const step = ch === 40 ? sw : 0;     // 0 off channel 40: a mouse before 0.97 sweeps on any non-zero step
+    await request(AD(0x01, b3, b4, mode, +$('rfPow').value, ch, len, type, 0xFF, 0xFF, step & 0xFF, step >> 8), isAd(0x01));
     const what = b3 === 2 ? T('全載波', 'Carrier') : (b4 ? T('接收', 'Receive') : T('發射', 'Transmit'));
     const m = $('rfMode').selectedOptions[0].text, pw = $('rfPow').value;
     out('rfOut', T(`${what.zh}已送出（${m}、頻道 ${ch}、${pw} dBm）`, `${what.en} sent (${m}, channel ${ch}, ${pw} dBm)`));
