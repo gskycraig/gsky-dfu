@@ -606,6 +606,12 @@
               <button class="btn" data-need="any" data-led="255,255,255"><span class="swatch" style="background:#fff"></span><span data-en="White">白</span></button>
               <button class="btn" data-need="any" data-led="0,0,0" data-en="End LED test">結束燈號測試</button>
             </div>
+            <div class="row">
+              <input type="color" id="ledPick" value="#ff8000" title="調色盤：選好顏色就送出" data-en-title="Palette: the colour is sent when picked">
+              <button class="btn" data-need="any" id="ledMix" data-en="Light the palette colour">點亮調色盤顏色</button>
+              <span class="note" id="ledPickRgb"></span>
+            </div>
+            <p class="note" data-en="Palette: from RYVE WIRED 0.26 each colour has its own brightness, so mixed colours show (orange, pink, …). Older firmware and other models only switch each colour fully on or off: any non-zero value lights it fully.">調色盤：RYVE WIRED 0.26 起每個顏色可以調亮度，混色（橘、粉紅…）看得出來。更早的韌體和其他機種每個顏色只有開／關，不是 0 就全亮。</p>
           </section>
 
           <section class="sec" id="secDongleLamp">
@@ -1798,21 +1804,55 @@ const LED_B3_FROM = {
   'GM855 Mouse': 0x0012, 'GM855 Dongle': 0x0012, 'RYVE WIRED': 0x0012, 'RYVE': 0x0012,
   'K+M Mouse': 0x0108, 'K+M Dongle': 0x0108,
 };
-async function ledB3() {
-  const from = LED_B3_FROM[devTag];
-  if (from === undefined) return false;
+// GM855GT 0.26 (user 2026-12-05, the palette): mice from these versions mix a colour - each
+// channel's brightness on the PWM; older ones and other models light every non-zero channel fully.
+const LED_MIX_FROM = { 'RYVE WIRED': 0x0026, 'RYVE': 0x0026 };
+// One 8A 02 for both: { b3: R G B in B3..B5, mix: colours mix }.
+async function ledCaps() {
+  const b3 = LED_B3_FROM[devTag], mix = LED_MIX_FROM[devTag];
+  if (b3 === undefined) return { b3: false, mix: false };
   const v = await request([0x1A, 0x8A, 0x02], r => is(0x8A, 0x02)(r) || (role === 'dongle' && is(0x8A, 0x01)(r) && r[3] === 0));
-  return v[2] === 0x02 && le16(v, 3) >= from;
+  const ver = v[2] === 0x02 ? le16(v, 3) : -1;
+  return { b3: ver >= b3, mix: mix !== undefined && ver >= mix };
+}
+async function ledSend(r, g, bl) {
+  const caps = await ledCaps();
+  await request(caps.b3 ? AD(0x02, r, g, bl) : AD(0x02, 0x00, r, g, bl), isAd(0x02));
+  return caps;
 }
 
 document.querySelectorAll('[data-led]').forEach(b => {
   b.onclick = () => act(async () => {
     const [r, g, bl] = b.dataset.led.split(',').map(Number);
-    await request(await ledB3() ? AD(0x02, r, g, bl) : AD(0x02, 0x00, r, g, bl), isAd(0x02));
+    await ledSend(r, g, bl);
     const name = b.textContent.trim();
     log(r || g || bl ? T(`滑鼠燈號：${name}`, `Mouse LED: ${name}`) : T('滑鼠燈號測試結束', 'Mouse LED test ended'), 'ok');
   });
 });
+
+// The palette: any colour; the mouse mixes it from GM855GT 0.26 (LED_MIX_FROM).
+const pickRgb = () => [1, 3, 5].map(i => parseInt($('ledPick').value.substr(i, 2), 16));
+function showPick() {
+  const [r, g, bl] = pickRgb();
+  $('ledPickRgb').textContent = `${$('ledPick').value.toUpperCase()} · R ${r} G ${g} B ${bl}`;
+}
+function ledPalette() {
+  return act(async () => {
+    const [r, g, bl] = pickRgb();
+    const caps = await ledSend(r, g, bl);
+    const txt = `${$('ledPick').value.toUpperCase()} (R ${r} G ${g} B ${bl})`;
+    if (!(r || g || bl)) { log(T('滑鼠燈號測試結束', 'Mouse LED test ended'), 'ok'); return; }
+    log(T(`滑鼠燈號：調色盤 ${txt}`, `Mouse LED: palette ${txt}`), 'ok');
+    if (!caps.mix && [r, g, bl].some(v => v !== 0 && v !== 255)) {
+      log(T('這個韌體每個顏色只有開／關：不是 0 的顏色都全亮，混色看不出來（RYVE WIRED 0.26 起才有）',
+        'This firmware only switches each colour on or off: every non-zero one is fully lit, no mixing (RYVE WIRED 0.26 on)'), 'system');
+    }
+  });
+}
+$('ledPick').oninput = showPick;
+$('ledPick').onchange = () => { showPick(); if (!$('ledMix').disabled) ledPalette(); };
+$('ledMix').onclick = ledPalette;
+showPick();
 
 const LAMP = [[T('熄滅', 'Off'), 0], [T('紅', 'Red'), 4], [T('綠', 'Green'), 2], [T('藍', 'Blue'), 1],
   [T('紫', 'Purple'), 5], [T('青', 'Cyan'), 3], [T('黃', 'Yellow'), 6], [T('白', 'White'), 7]];
