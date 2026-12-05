@@ -1971,12 +1971,14 @@ $('apEraseAll').onclick = () => act(async () => {
   }
   RATES.forEach((r, i) => { $('apWired').add(new Option(r, String(i))); $('apWl').add(new Option(r, String(i))); });
   // GM855GT 0.18. Performance mode: sensor block 3 fullSpeedEnable / 4 fullbloodEnable.
+  // T() is a zh / en pair, not a string: the text goes in with put(), which also follows the language.
+  const opt = (id, t, v) => { const o = new Option('', String(v)); put(o, t); $(id).add(o); };
   [T('基礎', 'Basic'), T('高性能', 'High performance'), T('滿血（20K FPS）', 'Full (20K FPS)')]
-    .forEach((t, i) => $('apPerf').add(new Option(t, String(i))));
+    .forEach((t, i) => opt('apPerf', t, i));
   // TX power: system block 50 rfPowerMode - 0xF0 auto, 0xF1 maximum, 0 .. 8 = that many dBm.
-  $('apRf').add(new Option(T('自動', 'Auto'), '240'));
-  $('apRf').add(new Option(T('最大（超遠距離）', 'Maximum (long range)'), '241'));
-  for (let i = 8; i >= 0; i--) $('apRf').add(new Option(T(`固定 ${i} dBm`, `Fixed ${i} dBm`), String(i)));
+  opt('apRf', T('自動', 'Auto'), 240);
+  opt('apRf', T('最大（超遠距離）', 'Maximum (long range)'), 241);
+  for (let i = 8; i >= 0; i--) opt('apRf', T(`固定 ${i} dBm`, `Fixed ${i} dBm`), i);
 })();
 
 // Virtual sensor offset (sensor block 53 / 54; GM855GT 0.15): the slider and the box are one
