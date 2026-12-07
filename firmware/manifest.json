@@ -109,11 +109,31 @@
       "model": "GM855D"
     },
     {
+      "product": "RYVE",
+      "version": "0.27.0+0",
+      "file": "RYVE_v0.27.0_0.bin",
+      "bytes": 108316,
+      "sha256": "417f1eb0d2e8469cb82166b25a8d469da1eac1212b1ef9f88b77df1dd383d9fb",
+      "date": "2026-12-07",
+      "app": 100352,
+      "model": "GM855D"
+    },
+    {
       "product": "RYVE WIRED",
       "version": "0.26.0+0",
       "file": "RYVE_WIRED_v0.26.0_0.bin",
       "bytes": 156716,
       "sha256": "81d7d1bf1c5d57dbd009756a7b55baa611e5e743471ff2680978514a2271e36d",
+      "date": "2026-12-07",
+      "app": 100352,
+      "model": "GM855M"
+    },
+    {
+      "product": "RYVE WIRED",
+      "version": "0.27.0+0",
+      "file": "RYVE_WIRED_v0.27.0_0.bin",
+      "bytes": 156716,
+      "sha256": "4c70ee1312c5e35dec80ec281ca9b8134838665413160591c8eeaf611dd0b296",
       "date": "2026-12-07",
       "app": 100352,
       "model": "GM855M"
