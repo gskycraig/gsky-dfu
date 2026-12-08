@@ -778,9 +778,9 @@
             </div>
             <p class="note" data-en="Moves the sensor's virtual centre along the mouse (−100 … +100). Acts on RYVE WIRED: only the sensor's X DPI is rewritten, the DPI table stays as it is. From 0.17: −100 = ×1.50 (faster left-right), +100 = ×0.50 (slower); 0.15 / 0.16 had the direction the other way. Other models only store the value.">調整感測器的虛擬中心點前後位置（-100～+100）。RYVE WIRED 有作用：只改寫感測器的 X DPI，DPI 表不變。0.17 起：-100 = ×1.50（左右變快），+100 = ×0.50（左右變慢）；0.15／0.16 版方向相反。其他機種只儲存這個值。</p>
             <div class="row">
-              <label><span data-en="Performance mode">性能模式</span> <select id="apPerf"></select></label>
+              <label><span data-en="Sensor mode">sensor 模式</span> <select id="apPerf"></select></label>
             </div>
-            <p class="note" data-en="Acts on RYVE WIRED from 0.18, on 2.4G: Basic = the sensor table follows the report rate (from 0.19: 125 Hz office, 250 / 500 Hz low power, 1000 / 2000 / 4000 Hz the high performance tables at about 1.3 / 2.0 / 3.5 mA, 8000 Hz corded; 0.18 had low power at 1000 Hz and corded from 2000 Hz); High performance and Full (20K FPS) = the sensor's corded table at every report rate, as on the cable (no rest, about 13 mA - shorter battery life). On this sensor the two do the same. Other models only store the value.">RYVE WIRED 0.18 起有作用（2.4G）：基礎＝感測器的表跟著回報率（0.19 起：125 Hz 辦公表，250／500 Hz 省電表，1000／2000／4000 Hz 高性能表、約 1.3／2.0／3.5 mA，8000 Hz 有線模式表；0.18 是 1000 Hz 省電表、2000 Hz 以上有線模式表）；高性能、滿血（20K FPS）＝不管回報率都用感測器的有線模式表，和插線時一樣（不進 rest，約 13 mA，電池較不耐用）。這顆感測器上後兩者效果相同。其他機種只儲存這個值。</p>
+            <p class="note" data-en="Acts on RYVE WIRED from 0.18, on 2.4G (the cable always runs the corded table): 0 Performance (basic) = the sensor table follows the report rate (from 0.19: 125 Hz office, 250 / 500 Hz low power, 1000 / 2000 / 4000 Hz the high performance tables at about 1.3 / 2.0 / 3.5 mA, 8000 Hz corded); 1 Power saving (from 0.36) = the low power table at every report rate (125 Hz office) - the least current, but 2000 Hz and above may not keep up; 2 Full speed and 3 20K = the sensor's corded table at every report rate, as on the cable (no rest, about 13 mA - shorter battery life). On this sensor 2 and 3 do the same. From 0.36 the mode is sensor block byte 3 (0 - 3); up to 0.35 it was byte 3 (full speed) / byte 4 (20K). Other models only store the value.">RYVE WIRED 0.18 起有作用（2.4G；插線時一律用有線模式表）：0 性能（基礎）＝感測器的表跟著回報率（0.19 起：125 Hz 辦公表，250／500 Hz 省電表，1000／2000／4000 Hz 高性能表、約 1.3／2.0／3.5 mA，8000 Hz 有線模式表）；1 省電（0.36 起）＝不管回報率都用省電表（125 Hz 用辦公表），最省電，但 2000 Hz 以上可能跟不上；2 全速、3 20K＝不管回報率都用感測器的有線模式表，和插線時一樣（不進 rest，約 13 mA，電池較不耐用）。這顆感測器上 2 和 3 效果相同。0.36 起模式寫在 Sensor 區塊 byte 3（0～3）；0.35 以前是 byte 3（全速）／byte 4（20K）。其他機種只儲存這個值。</p>
             <div class="table-wrap"><table id="apDpi" class="ap-table">
               <thead><tr><th data-en="Level">段</th><th data-en="On">啟用</th><th>X DPI</th><th>Y DPI</th><th data-en="LED colour">燈色</th></tr></thead><tbody></tbody>
             </table></div>
@@ -971,6 +971,7 @@ const OLD_APP = { mouse: 0x10800, dongle: 0xE800 };
 const LAYOUT_MAGIC = [0x47, 0x53, 0x4B, 0x59, 0x4C, 0x41, 0x59, 0x31];   // "GSKYLAY1"
 let devApp = null;     // the address the device's running image is linked at
 let devModel = '';     // GM855GT 0.25: the device's model code ('' = it has none)
+let apMouseVer = null; // the mouse firmware version (BCD) apVersions() read; null = not read
 const hexAddr = a => '0x' + a.toString(16).toUpperCase();
 let running = null;    // { ver, size } (mouse) or { ver, major, minor } (dongle)
 let previous = null;   // mouse: { ver, size, usable }
@@ -1262,6 +1263,7 @@ async function openDev(d) {
   devTag = ALIAS[devTag] || devTag;
   devApp = null;         // until refreshDevice() asked
   devModel = '';         // the same (0.25)
+  apMouseVer = null;
 }
 async function closeDev() {
   if (!dev) return;
@@ -2109,6 +2111,7 @@ async function apVersions() {
   const dg = viaDongle ? bcdVer(le16(await request([0x1A, 0x8A, 0x04], is(0x8A, 0x04)), 3)) : null;
   const v = await request([0x1A, 0x8A, 0x02], r => is(0x8A, 0x02)(r) || (viaDongle && is(0x8A, 0x01)(r) && r[3] === 0));
   const ok = v[2] === 0x02;
+  apMouseVer = ok ? le16(v, 3) : null;
   const mv = ok ? bcdVer(le16(v, 3)) : null, pv = ok ? h4(le16(v, 7)) : '';
   put($('apVer'), T(`滑鼠 ${mv || '未連線'}${dg ? '　Dongle ' + dg : ''}${ok ? '　協議 0x' + pv : ''}`,
     `Mouse ${mv || 'not connected'}${dg ? ' · Dongle ' + dg : ''}${ok ? ' · protocol 0x' + pv : ''}`));
@@ -2202,10 +2205,12 @@ $('apEraseAll').onclick = () => act(async () => {
     $('apLevel').add(new Option(String(i), String(i)));
   }
   RATES.forEach((r, i) => { $('apWired').add(new Option(r, String(i))); $('apWl').add(new Option(r, String(i))); });
-  // GM855GT 0.18. Performance mode: sensor block 3 fullSpeedEnable / 4 fullbloodEnable.
-  // T() is a zh / en pair, not a string: the text goes in with put(), which also follows the language.
+  // Sensor mode 0 .. 3 (GM855GT 0.36: sensor block 3 alone; 0.18 .. 0.35: block 3 / 4 flags,
+  // senMode*() below). T() is a zh / en pair, not a string: the text goes in with put(),
+  // which also follows the language.
   const opt = (id, t, v) => { const o = new Option('', String(v)); put(o, t); $(id).add(o); };
-  [T('基礎', 'Basic'), T('高性能', 'High performance'), T('滿血（20K FPS）', 'Full (20K FPS)')]
+  [T('0：性能模式（預設）', '0: Performance (default)'), T('1：省電模式', '1: Power saving'),
+    T('2：全速模式（sensor 有線配置）', '2: Full speed (sensor wired setup)'), T('3：20K 模式', '3: 20K')]
     .forEach((t, i) => opt('apPerf', t, i));
   // TX power: system block 50 rfPowerMode - 0xF0 auto, 0xF1 maximum, 0 .. 8 = that many dBm.
   opt('apRf', T('自動', 'Auto'), 240);
@@ -2226,7 +2231,22 @@ function pyShow(v) {
 $('apPyRange').oninput = () => pyShow($('apPyRange').value);
 $('apPyOff').onchange = () => pyShow($('apPyOff').value);
 
+// The sensor mode: one byte (block 3 = 0 .. 3) on a GM855 mouse from 0.36; before that two
+// flags (block 3 = full speed, block 4 = 20K) and no power saving.
+const senModeByte = () => apMouseVer !== null && apMouseVer >= 0x0036 && devModel.startsWith('GM855');
+function senModeGet(s) {
+  if (senModeByte()) return s[SS.FBLOOD] ? 3 : Math.min(s[SS.FSPEED], 3);
+  return s[SS.FBLOOD] ? 3 : s[SS.FSPEED] ? 2 : 0;
+}
+function senModeSet(s, m) {
+  if (senModeByte()) { s[SS.FSPEED] = m; s[SS.FBLOOD] = 0; return; }
+  if (m === 1) throw Err(T('省電模式要滑鼠韌體 0.36 以上', 'Power saving needs mouse firmware 0.36 or later'));
+  s[SS.FSPEED] = m === 2 ? 1 : 0;
+  s[SS.FBLOOD] = m === 3 ? 1 : 0;
+}
+
 async function getSen() {
+  if (apMouseVer === null) await apVersions();
   const b = await request([0x1A, 0x84, prof(), 0x01], r => is(0x84)(r) && r[3] === 0x01);
   senRaw = b.slice(4, 4 + SS.LEN);
   $('apLevel').value = String(senRaw[SS.LEVEL]);
@@ -2238,7 +2258,7 @@ async function getSen() {
   $('apAngle').value = s8(senRaw[SS.ANGLE]);
   $('apPyEn').checked = !!senRaw[SS.PYEN];
   pyShow(s8(senRaw[SS.PYOFF]));
-  $('apPerf').value = senRaw[SS.FBLOOD] ? '2' : senRaw[SS.FSPEED] ? '1' : '0';
+  $('apPerf').value = String(senModeGet(senRaw));
   for (let i = 0; i < 6; i++) {
     $('apEn' + i).checked = !!(senRaw[SS.FLAG] & (1 << i));
     $('apX' + i).value = le16(senRaw, SS.TABLE + i * 4);
@@ -2271,8 +2291,8 @@ $('apSetSen').onclick = () => act(async () => {
   s[SS.ANGLE] = ang & 0xFF;
   s[SS.PYEN] = $('apPyEn').checked ? 1 : 0;
   s[SS.PYOFF] = pyShow($('apPyOff').value) & 0xFF;
-  s[SS.FSPEED] = $('apPerf').value === '1' ? 1 : 0;
-  s[SS.FBLOOD] = $('apPerf').value === '2' ? 1 : 0;
+  if (apMouseVer === null) await apVersions();
+  senModeSet(s, +$('apPerf').value);
   await request([0x1A, 0x04, prof(), 0x01, ...s], r => is(0x04)(r) && r[3] === 0x01);
   log(T('Sensor 參數已寫入（未存檔），讀回確認', 'Sensor settings written (not saved); reading back'), 'ok');
   await getSen();
