@@ -559,7 +559,7 @@
           </div>
           <div class="card-actions row">
             <button id="btnStart" class="btn primary" disabled data-en="Start update">開始更新</button>
-            <button id="btnRollback" class="btn" disabled title="滑鼠：換回上一版韌體（再按一次換回來）" data-en-title="Mouse: switch back to the previous firmware (press again to switch back)" data-en="Roll back">退回上一版</button>
+            <button id="btnRollback" class="btn" disabled title="換回上一版韌體（再按一次換回來）" data-en-title="Switch back to the previous firmware (press again to switch back)" data-en="Roll back">退回上一版</button>
             <button id="btnAbort" class="btn danger" hidden data-en="Abort">中止</button>
             <button id="btnFile" class="btn small" title="不用線上韌體，改選電腦裡的 .bin（測試版、沒有網路時）" data-en-title="Not the online firmware: pick a .bin on this PC (test builds, no network)" data-en="Use a file on this PC">改用電腦裡的檔案</button>
           </div>
@@ -578,14 +578,14 @@
               <li>這個網頁只更新 GM855：滑鼠 RYVE WIRED、接收器 RYVE（0.12 以前叫「GM855 Mouse／GM855 Dongle」，網頁一樣認得）。0.25 起裝置會回報機種代號（滑鼠 GM855M、接收器 GM855D），USB 名稱或 VID／PID 改過也認得。其他機種的裝置不會被更新。</li>
               <li>線上韌體放在這個網頁旁邊的 <code>firmware/</code>（清單 <code>manifest.json</code>，用 <code>tools/make_dfu_site.py</code> 產生）；直接開本機的 .html 時改從 <code>https://gskycraig.github.io/gsky-dfu/</code> 讀取（要能上網）。</li>
               <li>滑鼠更新完會自動確認新版本；新版開不了機時，下次重開會自動退回舊版。</li>
-              <li>dongle 沒有「退回上一版」，也不回報映像大小，只檢查版本號。</li>
+              <li>dongle 要 RYVE 0.37 起才有「退回上一版」（0.36 以前的 dongle 會把退回指令轉給滑鼠，網頁不提供）。dongle 不回報映像大小，更新和退回都只檢查版本號。</li>
             </ul>
             <ul data-l="en">
               <li>Do not unplug the cable or close this page during an update; first close ap_web, dfu_gui and any other tool connected to the device.</li>
               <li>This page updates the GM855 only: the RYVE WIRED mouse and the RYVE dongle (up to 0.12 “GM855 Mouse / GM855 Dongle”, which the page also knows). From 0.25 the device reports a model code (mouse GM855M, dongle GM855D), so a rewritten USB name or VID / PID is still recognised. Devices of other models are not updated.</li>
               <li>Online firmware sits next to this page in <code>firmware/</code> (list <code>manifest.json</code>, made by <code>tools/make_dfu_site.py</code>); a page opened as a local .html file reads it from <code>https://gskycraig.github.io/gsky-dfu/</code> instead (needs the internet).</li>
               <li>The mouse confirms the new version by itself after an update; if the new one cannot boot, the next restart goes back to the old one.</li>
-              <li>The dongle has no “Roll back” and does not report its image size; only the version number is checked.</li>
+              <li>A dongle has “Roll back” from RYVE 0.37 on (up to 0.36 a dongle passes the command to the mouse, so the page does not offer it). A dongle does not report its image size; updates and roll backs check the version number only.</li>
             </ul>
           </div>
         </div>
@@ -947,6 +947,9 @@ const ALIAS = { 'GM855 Mouse': 'RYVE WIRED', 'GM855 Dongle': 'RYVE' };
 // name as before. The chooser also lists any device with the 1A interface (usage page FF0A,
 // usage 01) whatever its VID / PID; one that answers no known model is not used.
 const MODELS = { GM855M: 'mouse', GM855D: 'dongle', GM855Q: 'dongle' };
+// GM855GT 0.37: dongles that answer 1A AA themselves, from this version (BCD). Older ones relay
+// 1A AA to the mouse: never send it to them.
+const DONGLE_ROLLBACK = { GM855D: 0x0037 };
 const MODEL_TAG = { GM855M: 'RYVE WIRED', GM855D: 'RYVE' };
 const MODEL_MAGIC = [0x47, 0x53, 0x4B, 0x59, 0x4D, 0x44, 0x4C, 0x31];  // "GSKYMDL1"
 const USAGE = 0x01;
@@ -974,7 +977,8 @@ let devModel = '';     // GM855GT 0.25: the device's model code ('' = it has non
 let apMouseVer = null; // the mouse firmware version (BCD) apVersions() read; null = not read
 const hexAddr = a => '0x' + a.toString(16).toUpperCase();
 let running = null;    // { ver, size } (mouse) or { ver, major, minor } (dongle)
-let previous = null;   // mouse: { ver, size, usable }
+let previous = null;   // { ver, size, major, minor, usable } (mouse, rollback dongle)
+let canRollback = false;   // the device answers 1A AA itself
 let img = null;        // { name, bytes, ver, size, tags }
 let busy = false;      // an update / roll back is in progress
 let cancel = false;
@@ -1165,7 +1169,7 @@ async function xfer(sub, b3 = 0, payload = new Uint8Array(0)) {
 }
 const slotOf = (b, o) => {
   const size = le32(b, o + 8);
-  return size ? { ver: `${b[o]}.${b[o + 1]}.${le16(b, o + 2)}+${le32(b, o + 4)}`, size } : null;
+  return size ? { ver: `${b[o]}.${b[o + 1]}.${le16(b, o + 2)}+${le32(b, o + 4)}`, size, major: b[o], minor: b[o + 1] } : null;
 };
 async function querySlots() {
   const r = await txrx([0x1A, 0xAA, 0x01], b => b[0] === 0x1A && b[1] === 0xAA && b[2] === 0x01, 1500);
@@ -1273,7 +1277,7 @@ async function closeDev() {
 }
 
 async function refreshDevice() {
-  running = previous = null;
+  running = previous = null; canRollback = false;
   const name = dev.productName || tx(T('（沒有產品名稱）', '(no product name)'));
   // 0.25: first what the device says it is - its model code decides the role and the family.
   const info = await queryInfo();
@@ -1292,7 +1296,7 @@ async function refreshDevice() {
   if (role === 'mouse') {
     const s = await querySlots();
     if (!s) throw Err(T('滑鼠沒有回覆版本查詢（1A AA 01）', 'The mouse did not answer the version query (1A AA 01)'));
-    running = s.running; previous = s.previous;
+    running = s.running; previous = s.previous; canRollback = true;
     card('dev', 'ok', running.ver, sub);
     kv('devKv', [
       [T('目前', 'Now'), T(`${running.ver}（${nf(running.size)} bytes）`, `${running.ver} (${nf(running.size)} bytes)`)],
@@ -1308,8 +1312,22 @@ async function refreshDevice() {
     if (!v) throw Err(T('dongle 沒有回覆版本查詢（1A 8A 04）', 'The dongle did not answer the version query (1A 8A 04)'));
     running = v;
     card('dev', 'ok', v.ver, sub);
-    kv('devKv', [[T('目前', 'Now'), v.ver]]);
-    log(T(`dongle：目前 ${v.ver}`, `Dongle: now ${v.ver}`));
+    // 0.37: only a dongle known to answer 1A AA itself is asked (older ones relay it to the mouse).
+    const rbFrom = DONGLE_ROLLBACK[devModel];
+    if (rbFrom !== undefined && v.bcd >= rbFrom) {
+      const s = await querySlots();
+      if (s) { previous = s.previous; canRollback = true; }
+    }
+    if (canRollback) {
+      kv('devKv', [[T('目前', 'Now'), v.ver], [T('上一版', 'Previous'), previous
+        ? T(`${previous.ver}${previous.usable ? '' : ' · 不能退回'}`, `${previous.ver}${previous.usable ? '' : ' · cannot roll back'}`)
+        : T('沒有', 'none')]]);
+      log(T(`dongle：目前 ${v.ver}；上一版 ${previous ? previous.ver + (previous.usable ? '' : '（不能退回）') : '沒有'}`,
+        `Dongle: now ${v.ver}; previous ${previous ? previous.ver + (previous.usable ? '' : ' (cannot roll back)') : 'none'}`));
+    } else {
+      kv('devKv', [[T('目前', 'Now'), v.ver]]);
+      log(T(`dongle：目前 ${v.ver}`, `Dongle: now ${v.ver}`));
+    }
   }
   if (devApp !== OLD_APP[role]) log(T(`分割區配置：韌體位址 ${hexAddr(devApp)}`, `Partition layout: firmware at ${hexAddr(devApp)}`), 'system');
   if (devModel) log(T(`機種代號：${devModel}`, `Model code: ${devModel}`), 'system');
@@ -1325,8 +1343,8 @@ function updateButtons() {
   $('btnFile').disabled = busy;
   $('onlinePick').disabled = busy || !onlineFor().length;
   $('btnStart').disabled = !(ok && img && compatible().ok);
-  $('btnRollback').disabled = !(ok && role === 'mouse' && previous && previous.usable);
-  $('btnRollback').hidden = role === 'dongle';
+  $('btnRollback').disabled = !(ok && canRollback && previous && previous.usable);
+  $('btnRollback').hidden = role === 'dongle' && !canRollback;
   $('btnAbort').hidden = !busy;
   put($('btnConnect'), dev ? T('重新連接', 'Reconnect') : T('連接裝置', 'Connect device'));
   // production test: 'any' = a device, 'wired' = the mouse on its cable, 'dongle' = the dongle
@@ -1770,16 +1788,21 @@ $('btnStart').onclick = async () => {
 
 $('btnAbort').onclick = () => { cancel = true; log(T('中止中…', 'Aborting…'), 'system'); };
 
-// ── Roll back (mouse) ───────────────────────────────────────────────────────
+// ── Roll back (mouse; GM855GT 0.37 also the dongle) ─────────────────────────
 $('btnRollback').onclick = async () => {
-  if (!previous || !previous.usable) return;
+  if (!canRollback || !previous || !previous.usable) return;
+  const whoZh = role === 'dongle' ? 'dongle' : '滑鼠', whoEn = role === 'dongle' ? 'the dongle' : 'the mouse';
+  const back = role === 'dongle'
+    ? T('dongle 會換回上一版韌體。上一版若早於 0.37，換回去之後就不能再用「退回上一版」換回來，要再更新一次。',
+        'The dongle switches back to the previous firmware. If that one is older than 0.37, it cannot switch back again with “Roll back”: update it once more.')
+    : T('滑鼠會換回上一版韌體；再按一次「退回上一版」可以換回來。', 'The mouse switches back to the previous firmware; press “Roll back” again to switch back.');
   const go = await ask({
     title: T('退回上一版', 'Roll back'), from: running.ver, to: previous.ver,
-    note: T('滑鼠會換回上一版韌體；再按一次「退回上一版」可以換回來。', 'The mouse switches back to the previous firmware; press “Roll back” again to switch back.'),
+    note: back,
     yes: T('退回', 'Roll back'),
   });
   if (!go) return;
-  const want = { ver: previous.ver, size: previous.size };
+  const want = { ver: previous.ver, size: previous.size, major: previous.major, minor: previous.minor };
   const pid = dev.productId, vid = dev.vendorId;
   beginBusy(T('送出退回指令…', 'Sending the roll-back command…'));
   $('progress').removeAttribute('value');
@@ -1788,9 +1811,9 @@ $('btnRollback').onclick = async () => {
     await chain;
     const r = await txrx([0x1A, 0xAA, 0x55], b => b[0] === 0x1A && b[1] === 0xAA, 1500);
     if (!r || r[2] !== 0x01 || r[3] !== 0x00) throw Err(T('退回被拒：' + (r ? hexs(r, 4) : '沒有回覆'), 'Roll back refused: ' + (r ? hexs(r, 4) : 'no reply')));
-    log(T('退回已接受，等待滑鼠重新開機…', 'Roll back accepted, waiting for the mouse to reboot…'), 'system');
+    log(T(`退回已接受，等待${whoZh}重新開機…`, `Roll back accepted, waiting for ${whoEn} to reboot…`), 'system');
     await rebooting();
-    if (!await waitBack(vid, pid)) throw Err(T('60 秒內滑鼠沒有回來。請拔插後按「連接裝置」確認版本。', 'The mouse did not come back within 60 s. Replug it and press “Connect device” to check the version.'));
+    if (!await waitBack(vid, pid)) throw Err(T(`60 秒內${whoZh}沒有回來。請拔插後按「連接裝置」確認版本。`, `${whoEn[0].toUpperCase() + whoEn.slice(1)} did not come back within 60 s. Replug it and press “Connect device” to check the version.`));
     await verify(want, T('退回', 'Roll back'));
   } catch (err) {
     log(err.message || String(err), 'err');
