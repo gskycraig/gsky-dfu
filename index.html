@@ -575,14 +575,14 @@
             <strong data-en="Note">注意</strong>
             <ul data-l="zh">
               <li>更新時不要拔線、不要關掉這個網頁；先關掉 ap_web、dfu_gui 等同時連著裝置的工具。</li>
-              <li>這個網頁只更新 GM855：滑鼠 RYVE WIRED、接收器 RYVE（0.12 以前叫「GM855 Mouse／GM855 Dongle」，網頁一樣認得）。0.25 起裝置會回報機種代號（滑鼠 GM855M、接收器 GM855D），USB 名稱或 VID／PID 改過也認得。其他機種的裝置不會被更新。</li>
+              <li>這個網頁只更新 GM855：滑鼠 RYVE WIRED、接收器 RYVE（0.12 以前叫「GM855 Mouse／GM855 Dongle」，網頁一樣認得）。0.25 起裝置會回報機種代號（滑鼠 GM855M、接收器 GM855D），USB 名稱或 VID／PID 改過也認得。其他機種的裝置不會被更新。</li><li>0.38 起 USB 識別碼換成客戶自己的：滑鼠 342D:EA87、接收器 342D:EA88（0.37 以前是 1915:800F／1915:8010）。從 0.37 以前更新到 0.38 以後（或反過來退回）時，瀏覽器要重新允許新的識別碼：等裝置重新出現後再按一次「連接裝置」確認版本。</li>
               <li>線上韌體放在這個網頁旁邊的 <code>firmware/</code>（清單 <code>manifest.json</code>，用 <code>tools/make_dfu_site.py</code> 產生）；直接開本機的 .html 時改從 <code>https://gskycraig.github.io/gsky-dfu/</code> 讀取（要能上網）。</li>
               <li>滑鼠更新完會自動確認新版本；新版開不了機時，下次重開會自動退回舊版。</li>
               <li>dongle 要 RYVE 0.37 起才有「退回上一版」（0.36 以前的 dongle 會把退回指令轉給滑鼠，網頁不提供）。dongle 不回報映像大小，更新和退回都只檢查版本號。</li>
             </ul>
             <ul data-l="en">
               <li>Do not unplug the cable or close this page during an update; first close ap_web, dfu_gui and any other tool connected to the device.</li>
-              <li>This page updates the GM855 only: the RYVE WIRED mouse and the RYVE dongle (up to 0.12 “GM855 Mouse / GM855 Dongle”, which the page also knows). From 0.25 the device reports a model code (mouse GM855M, dongle GM855D), so a rewritten USB name or VID / PID is still recognised. Devices of other models are not updated.</li>
+              <li>This page updates the GM855 only: the RYVE WIRED mouse and the RYVE dongle (up to 0.12 “GM855 Mouse / GM855 Dongle”, which the page also knows). From 0.25 the device reports a model code (mouse GM855M, dongle GM855D), so a rewritten USB name or VID / PID is still recognised. Devices of other models are not updated.</li><li>From 0.38 the USB identity is the customer's own: mouse 342D:EA87, dongle 342D:EA88 (0.37 and before 1915:800F / 1915:8010). After an update from 0.37 or before to 0.38 or later (or a roll back the other way) the browser must allow the new identity: when the device is back, press “Connect device” once more to check the version.</li>
               <li>Online firmware sits next to this page in <code>firmware/</code> (list <code>manifest.json</code>, made by <code>tools/make_dfu_site.py</code>); a page opened as a local .html file reads it from <code>https://gskycraig.github.io/gsky-dfu/</code> instead (needs the internet).</li>
               <li>The mouse confirms the new version by itself after an update; if the new one cannot boot, the next restart goes back to the old one.</li>
               <li>A dongle has “Roll back” from RYVE 0.37 on (up to 0.36 a dongle passes the command to the mouse, so the page does not offer it). A dongle does not report its image size; updates and roll backs check the version number only.</li>
@@ -917,8 +917,22 @@
 <script>
 'use strict';
 // F03 0.6 (user 2026-12-03): its own PIDs, mouse 700D / dongle 700E; the others 700F / 7010.
-// GM855 edition: 800F / 8010 = RYVE WIRED / RYVE (0.13 on), 700F / 7010 = GM855 Mouse / Dongle (up to 0.12).
+// GM855 edition: 800F / 8010 = RYVE WIRED / RYVE (0.13-0.37), 700F / 7010 = GM855 Mouse / Dongle (up to 0.12);
+// 0.38 on 342D:EA87 / 342D:EA88 (IDS below).
 const VID = 0x1915, PIDS_MOUSE = [0x800F, 0x700F], PIDS_DONGLE = [0x8010, 0x7010], PAGE = 0xFF0A;
+// GM855GT 0.38 (user 2026-12-10): the customer's own VID 0x342D - mouse EA87, dongle EA88 (0.37
+// and before 1915:800F / 8010). Every known identity as [vid, pid], by role.
+const IDS = {
+  mouse: [...PIDS_MOUSE.map(p => [VID, p]), [0x342D, 0xEA87]],
+  dongle: [...PIDS_DONGLE.map(p => [VID, p]), [0x342D, 0xEA88]],
+};
+const isId = (d, [v, p]) => d.vendorId === v && d.productId === p;
+const idRole = d => ['mouse', 'dongle'].find(r => IDS[r].some(id => isId(d, id))) || null;
+// The identity a GM855 version comes up under (unless rewritten with 1A F7). An update or a roll
+// back across 0.38 comes back under the other one, which the browser has not been allowed to
+// open yet (its permission is per VID / PID): waitBack() then asks for "Connect device" again.
+const ID_BY_VER = { GM855M: [[VID, 0x800F], [0x342D, 0xEA87]], GM855D: [[VID, 0x8010], [0x342D, 0xEA88]] };
+const idOfVer = (model, major, minor) => ID_BY_VER[model] ? ID_BY_VER[model][(major > 0 || minor >= 38) ? 1 : 0] : null;
 const REPORT = 64, DATA = 60, TIMEOUT_MS = 3000, RETRIES = 3;
 const MCUBOOT_MAGIC = 0x96F3B83D;
 // The USB product strings images carry (dfu_hid_update.py TAGS), one per model (user
@@ -1251,7 +1265,7 @@ function keyHit(k) {
 }
 
 // ── Device ──────────────────────────────────────────────────────────────────
-const knownPid = d => d.vendorId === VID && (PIDS_MOUSE.includes(d.productId) || PIDS_DONGLE.includes(d.productId));
+const knownPid = d => idRole(d) !== null;
 // 0.25: or any VID / PID with the 1A interface's usage (a rewritten identity).
 const vendorIf = d => d.collections.some(c => c.usagePage === PAGE && (knownPid(d) || c.usage === USAGE));
 
@@ -1262,7 +1276,7 @@ async function openDev(d) {
   piLoaded = false;
   apLoaded = {};
   apAuto = false;
-  role = PIDS_DONGLE.includes(d.productId) ? 'dongle' : 'mouse';
+  role = idRole(d) === 'dongle' ? 'dongle' : 'mouse';
   devTag = TAGS[role].find(t => (d.productName || '').startsWith(t)) || null;
   devTag = ALIAS[devTag] || devTag;
   devApp = null;         // until refreshDevice() asked
@@ -1396,12 +1410,12 @@ $('btnConnect').onclick = async () => {
   if (!('hid' in navigator)) { $('unsupported').hidden = false; return; }
   try {
     const list = await navigator.hid.requestDevice({
-      filters: [...PIDS_MOUSE, ...PIDS_DONGLE].map(p => ({ vendorId: VID, productId: p, usagePage: PAGE }))
+      filters: [...IDS.mouse, ...IDS.dongle].map(([v, p]) => ({ vendorId: v, productId: p, usagePage: PAGE }))
         .concat([{ usagePage: PAGE, usage: USAGE }]),       // 0.25: a rewritten VID / PID
     });
     const d = list.find(vendorIf);
     if (!d) { log(T('沒有選到裝置', 'No device chosen'), 'system'); return; }
-    if (PIDS_MOUSE.includes(d.productId) && !d.productName) {
+    if (idRole(d) === 'mouse' && !d.productName) {
       throw Err(T('這是藍牙連線的滑鼠，藍牙不能更新、產測或設定。請用 USB 線連接滑鼠。',
         'This mouse is connected over Bluetooth, which can neither update, test nor change settings. Connect the mouse with its USB cable.'));
     }
@@ -1647,9 +1661,14 @@ function ask({ title, from, to, note, yes = T('確定', 'OK'), danger = false })
 // sees it only if it was allowed before - else this times out and asks to reconnect).
 // GM855GT 0.25: a rewritten VID / PID (not one of the lists) is waited for as it is - an
 // update keeps the identity.
-async function waitBack(vid, pid, sec = 60) {
-  const fam = vid !== VID ? [pid] : PIDS_DONGLE.includes(pid) ? PIDS_DONGLE : PIDS_MOUSE.includes(pid) ? PIDS_MOUSE : [pid];
-  const same = d => d.vendorId === vid && fam.includes(d.productId) && vendorIf(d);
+// GM855GT 0.38: next = the identity it comes back under when the version change moves it
+// (crossId). The browser sees that one only if it was allowed before, so this waits 30 s for it
+// and then returns 'reconnect': the image went through, the user connects again to check it.
+async function waitBack(vid, pid, next = null) {
+  const r = idRole({ vendorId: vid, productId: pid });
+  const fam = next ? [next] : r ? IDS[r] : [[vid, pid]];
+  const same = d => fam.some(id => isId(d, id)) && vendorIf(d);
+  const sec = next ? 30 : 60;
   const t0 = Date.now();
   let gone = false;
   while (Date.now() - t0 < sec * 1000) {
@@ -1667,7 +1686,22 @@ async function waitBack(vid, pid, sec = 60) {
       : T(`等待裝置重新開機…（${s} 秒）`, `Waiting for the device to reboot… (${s} s)`));
     await sleep(300);
   }
-  return false;
+  return next ? 'reconnect' : false;
+}
+
+// GM855GT 0.38: the identity a GM855 comes back under when going to version want moves it from
+// vid:pid (across 0.38), else null. A rewritten identity (1A F7, not a known one) stays.
+function crossId(vid, pid, want) {
+  const was = { vendorId: vid, productId: pid };
+  const id = idOfVer(devModel, want.major, want.minor);
+  return id && idRole(was) && !isId(was, id) ? id : null;
+}
+function askReconnect(id, what) {
+  const name = devTag || '';
+  log(T(`${what.zh}已送出。這一版的 USB 識別碼是 ${h4(id[0])}:${h4(id[1])}，和原來的不同，瀏覽器要重新允許：等裝置重新出現後按「連接裝置」，選 ${name}，確認版本。`,
+    `${what.en} sent. This version's USB identity is ${h4(id[0])}:${h4(id[1])}, not the old one, so the browser must allow it again: when the device is back, press “Connect device”, choose ${name} and check the version.`), 'ok');
+  status(T('請按「連接裝置」確認版本', 'Press “Connect device” to check the version'), 'ready');
+  card('dev', 'empty', T('請重新連接', 'Connect again'), T(`USB 識別碼換成 ${h4(id[0])}:${h4(id[1])}`, `USB identity now ${h4(id[0])}:${h4(id[1])}`));
 }
 
 async function verify(want, what) {
@@ -1776,8 +1810,11 @@ $('btnStart').onclick = async () => {
     }
 
     await rebooting();
-    if (!await waitBack(vid, pid)) throw Err(T('60 秒內裝置沒有回來。請拔插後按「連接裝置」確認版本。', 'The device did not come back within 60 s. Replug it and press “Connect device” to check the version.'));
-    await verify(want, T('更新', 'Update'));
+    const next = crossId(vid, pid, want);
+    const back = await waitBack(vid, pid, next);
+    if (back === 'reconnect') askReconnect(next, T('更新', 'Update'));
+    else if (!back) throw Err(T('60 秒內裝置沒有回來。請拔插後按「連接裝置」確認版本。', 'The device did not come back within 60 s. Replug it and press “Connect device” to check the version.'));
+    else await verify(want, T('更新', 'Update'));
   } catch (err) {
     log(err.message || String(err), 'err');
     status(T('更新失敗', 'Update failed'), 'error');
@@ -1813,8 +1850,11 @@ $('btnRollback').onclick = async () => {
     if (!r || r[2] !== 0x01 || r[3] !== 0x00) throw Err(T('退回被拒：' + (r ? hexs(r, 4) : '沒有回覆'), 'Roll back refused: ' + (r ? hexs(r, 4) : 'no reply')));
     log(T(`退回已接受，等待${whoZh}重新開機…`, `Roll back accepted, waiting for ${whoEn} to reboot…`), 'system');
     await rebooting();
-    if (!await waitBack(vid, pid)) throw Err(T(`60 秒內${whoZh}沒有回來。請拔插後按「連接裝置」確認版本。`, `${whoEn[0].toUpperCase() + whoEn.slice(1)} did not come back within 60 s. Replug it and press “Connect device” to check the version.`));
-    await verify(want, T('退回', 'Roll back'));
+    const next = crossId(vid, pid, want);
+    const back = await waitBack(vid, pid, next);
+    if (back === 'reconnect') askReconnect(next, T('退回', 'Roll back'));
+    else if (!back) throw Err(T(`60 秒內${whoZh}沒有回來。請拔插後按「連接裝置」確認版本。`, `${whoEn[0].toUpperCase() + whoEn.slice(1)} did not come back within 60 s. Replug it and press “Connect device” to check the version.`));
+    else await verify(want, T('退回', 'Roll back'));
   } catch (err) {
     log(err.message || String(err), 'err');
     status(T('退回失敗', 'Roll back failed'), 'error');
