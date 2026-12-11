@@ -19,7 +19,7 @@
   to the dongle).
   Production test - the AD commands of ptx/src/test/mp_test.c, as ap_web.html sends them:
     AD FF 01/02/03 MP mode on / off / reset, AD 02 LED, AD 04 key (from the mouse),
-    AD 01 RF test (wired only), AD 03 MAC / product info, AD 05 pairing, AD FE 01/FF reset,
+    AD 01 RF test (wired; GM855D 0.39 on: the dongle's own radio), AD 03 MAC / product info, AD 05 pairing, AD FE 01/FF reset,
     1A F2 the dongle's own lamps (GM855GT 0.33: B6 'M' + R G B = palette).
   Key test: one box per key, inverted once pressed (mouse events in #keyPad + AD 04 DPI).
   AP settings - the rest of ap_web.html (8A status / versions, 88 battery, 01 profile,
@@ -599,7 +599,7 @@
               <button class="btn" data-need="any" id="mpExit" data-en="Exit MP test">離開 MP 測試</button>
               <button class="btn" data-need="any" id="mpReset" data-en="Chip reset">晶片重置</button>
             </div>
-            <p class="note" data-en="The mouse does not sleep in MP test. After an RF test, “Exit” reboots the mouse (the radio needs a reboot to return to 2.4G). Through the dongle, commands go on to the mouse.">MP 測試中滑鼠不會睡眠。做過 RF 測試後「離開」會讓滑鼠重開機（射頻要重開機才回到 2.4G）。連 dongle 時指令轉給滑鼠。</p>
+            <p class="note" data-en="The mouse does not sleep in MP test. After an RF test, “Exit” reboots the mouse (the radio needs a reboot to return to 2.4G). Through the dongle, commands go on to the mouse, except the RF test (GM855 dongle 0.39 on: the dongle's own radio; then “Exit” reboots the dongle).">MP 測試中滑鼠不會睡眠。做過 RF 測試後「離開」會讓滑鼠重開機（射頻要重開機才回到 2.4G）。連 dongle 時指令轉給滑鼠；RF 測試例外（GM855 dongle 0.39 起測 dongle 自己的射頻，之後「離開」是 dongle 重開機）。</p>
           </section>
 
           <section class="sec">
@@ -656,7 +656,7 @@
           </section>
 
           <section class="sec" id="secRf">
-            <h3><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.9 16.1C1 12.2 1 5.8 4.9 1.9"/><path d="M7.8 4.7a6.14 6.14 0 0 0-.8 7.5"/><circle cx="12" cy="9" r="2"/><path d="M16.2 4.8c2 2 2.26 5.11.8 7.47"/><path d="M19.1 1.9a9.96 9.96 0 0 1 0 14.1"/><path d="M9.5 18h5"/><path d="m8 22 4-11 4 11"/></svg><span data-en="RF test">RF 測試</span> <span class="tag" data-en="Wired only">只限有線</span></h3>
+            <h3><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.9 16.1C1 12.2 1 5.8 4.9 1.9"/><path d="M7.8 4.7a6.14 6.14 0 0 0-.8 7.5"/><circle cx="12" cy="9" r="2"/><path d="M16.2 4.8c2 2 2.26 5.11.8 7.47"/><path d="M19.1 1.9a9.96 9.96 0 0 1 0 14.1"/><path d="M9.5 18h5"/><path d="m8 22 4-11 4 11"/></svg><span data-en="RF test">RF 測試</span> <span class="tag" data-en="Wired, or a GM855 dongle 0.39+">有線，或 GM855 dongle 0.39 起</span></h3>
             <div class="grid-form">
               <label><span data-en="Mode">模式</span><select id="rfMode"><option value="100">2.4G 4 Mbps</option><option value="4">BLE 1M</option><option value="8">BLE 2M</option></select></label>
               <label><span data-en="Power (dBm)">功率（dBm）</span><select id="rfPow"><option>8</option><option>4</option><option>2</option><option>0</option></select></label>
@@ -666,14 +666,14 @@
               <label><span data-en="Sweep step (ms, channel 40 only)">掃頻間隔（ms，只用在頻道 40）</span><input type="number" id="rfSweep" min="1" max="65535" value="100"></label>
             </div>
             <div class="row">
-              <button class="btn" data-need="wired" id="rfTx" data-en="Transmit">發射</button>
-              <button class="btn" data-need="wired" id="rfRx" data-en="Receive">接收</button>
-              <button class="btn" data-need="wired" id="rfCarrier" data-en="Carrier">全載波</button>
-              <button class="btn" data-need="wired" id="rfCount" data-en="Read RX count">讀收包數</button>
-              <button class="btn" data-need="wired" id="rfStop" data-en="Stop (mouse reboots)">停止（滑鼠重開機）</button>
+              <button class="btn" data-need="rf" id="rfTx" data-en="Transmit">發射</button>
+              <button class="btn" data-need="rf" id="rfRx" data-en="Receive">接收</button>
+              <button class="btn" data-need="rf" id="rfCarrier" data-en="Carrier">全載波</button>
+              <button class="btn" data-need="rf" id="rfCount" data-en="Read RX count">讀收包數</button>
+              <button class="btn" data-need="rf" id="rfStop" data-en="Stop (reboots)">停止（重開機）</button>
             </div>
             <div id="rfOut" class="out"></div>
-            <p class="note" data-en="Channel: BLE 0–39 = 2402 + 2n MHz, 2.4G 0–39 = 2403 + 2n MHz (19 = 2441); 41 / 42 / 43 = 2402 / 2440 / 2480 MHz in any mode; 40 = sweep the whole band (GM855 0.12 or later), stepping every “sweep step” ms. Other channels stay on one frequency (as the customer's production tool expects). “Sent” on the page does not mean the mouse accepted it; press “Read RX count” and look for “running”.">頻道：BLE 0～39 = 2402 + 2n MHz，2.4G 0～39 = 2403 + 2n MHz（19 = 2441）；41／42／43 = 2402／2440／2480 MHz，不分模式；40 = 全頻段掃頻（GM855 0.12 以上），每「掃頻間隔」ms 換一個頻道。其他頻道固定在一個頻率（跟客戶的產測程式一樣）。網頁顯示「已送出」不代表滑鼠接受了，按「讀收包數」看「測試進行中」確認。</p>
+            <p class="note" data-en="Channel: BLE 0–39 = 2402 + 2n MHz, 2.4G 0–39 = 2403 + 2n MHz (19 = 2441); 41 / 42 / 43 = 2402 / 2440 / 2480 MHz in any mode; 40 = sweep the whole band (GM855 0.12 or later), stepping every “sweep step” ms. Other channels stay on one frequency (as the customer's production tool expects). “Sent” on the page does not mean the mouse accepted it; press “Read RX count” and look for “running”. Connected to a GM855 dongle 0.39 or later, the test uses the dongle's own radio (not the mouse): the 2.4G link drops until “Stop” reboots the dongle. Receive is not supported (on the mouse either).">頻道：BLE 0～39 = 2402 + 2n MHz，2.4G 0～39 = 2403 + 2n MHz（19 = 2441）；41／42／43 = 2402／2440／2480 MHz，不分模式；40 = 全頻段掃頻（GM855 0.12 以上），每「掃頻間隔」ms 換一個頻道。其他頻道固定在一個頻率（跟客戶的產測程式一樣）。網頁顯示「已送出」不代表滑鼠接受了，按「讀收包數」看「測試進行中」確認。連 GM855 dongle 0.39 起時，測的是 dongle 自己的射頻（不是滑鼠）：開始後 2.4G 連線中斷，按「停止」dongle 重開機才恢復。接收測試不支援（滑鼠也一樣）。</p>
           </section>
 
           <section class="sec">
@@ -964,6 +964,9 @@ const MODELS = { GM855M: 'mouse', GM855D: 'dongle', GM855Q: 'dongle' };
 // GM855GT 0.37: dongles that answer 1A AA themselves, from this version (BCD). Older ones relay
 // 1A AA to the mouse: never send it to them.
 const DONGLE_ROLLBACK = { GM855D: 0x0037 };
+// GM855GT 0.39: dongles that run the AD 01 RF test on their own radio, from this version (BCD).
+// Older ones relay AD 01 to the mouse, which refuses it on 2.4G: the RF buttons stay off.
+const DONGLE_RF = { GM855D: 0x0039 };
 const MODEL_TAG = { GM855M: 'RYVE WIRED', GM855D: 'RYVE' };
 const MODEL_MAGIC = [0x47, 0x53, 0x4B, 0x59, 0x4D, 0x44, 0x4C, 0x31];  // "GSKYMDL1"
 const USAGE = 0x01;
@@ -989,6 +992,8 @@ const LAYOUT_MAGIC = [0x47, 0x53, 0x4B, 0x59, 0x4C, 0x41, 0x59, 0x31];   // "GSK
 let devApp = null;     // the address the device's running image is linked at
 let devModel = '';     // GM855GT 0.25: the device's model code ('' = it has none)
 let apMouseVer = null; // the mouse firmware version (BCD) apVersions() read; null = not read
+let dongleRf = false;  // GM855GT 0.39: the connected dongle has its own RF test (DONGLE_RF)
+let rfOnDongle = false; // an RF test was started on the dongle: AD FF 02 / 03 reboot it
 const hexAddr = a => '0x' + a.toString(16).toUpperCase();
 let running = null;    // { ver, size } (mouse) or { ver, major, minor } (dongle)
 let previous = null;   // { ver, size, major, minor, usable } (mouse, rollback dongle)
@@ -1282,6 +1287,7 @@ async function openDev(d) {
   devApp = null;         // until refreshDevice() asked
   devModel = '';         // the same (0.25)
   apMouseVer = null;
+  dongleRf = rfOnDongle = false;
 }
 async function closeDev() {
   if (!dev) return;
@@ -1326,6 +1332,7 @@ async function refreshDevice() {
     if (!v) throw Err(T('dongle 沒有回覆版本查詢（1A 8A 04）', 'The dongle did not answer the version query (1A 8A 04)'));
     running = v;
     card('dev', 'ok', v.ver, sub);
+    dongleRf = DONGLE_RF[devModel] !== undefined && v.bcd >= DONGLE_RF[devModel];
     // 0.37: only a dongle known to answer 1A AA itself is asked (older ones relay it to the mouse).
     const rbFrom = DONGLE_ROLLBACK[devModel];
     if (rbFrom !== undefined && v.bcd >= rbFrom) {
@@ -1365,10 +1372,11 @@ function updateButtons() {
   document.querySelectorAll('[data-need]').forEach(b => {
     const need = b.dataset.need;
     b.disabled = !ok || (need === 'wired' && role !== 'mouse') || (need === 'dongle' && role !== 'dongle') ||
+      (need === 'rf' && role !== 'mouse' && !dongleRf) ||
       (!!b.dataset.loaded && !apLoaded[b.dataset.loaded]);
   });
   $('piSet').disabled = !ok || !piLoaded;          // read before write
-  $('secRf').setAttribute('aria-disabled', String(!!dev && role !== 'mouse'));
+  $('secRf').setAttribute('aria-disabled', String(!!dev && role !== 'mouse' && !dongleRf));
   $('secDongleLamp').setAttribute('aria-disabled', String(!!dev && role !== 'dongle'));
 }
 
@@ -1891,12 +1899,13 @@ $('mpEnter').onclick = () => act(async () => {
 $('mpExit').onclick = () => act(async () => {
   await request(AD(0xFF, 0x02), isAd(0xFF));
   mpState(false);
-  log(T('已離開 MP 測試模式（做過 RF 測試的話滑鼠會重開機）', 'MP test mode off (after an RF test the mouse reboots)'), 'ok');
+  log(rfOnDongle ? T('已離開 MP 測試模式，dongle 重開機中（RF 測試後回到 2.4G）', 'MP test mode off, the dongle is rebooting (back to 2.4G after the RF test)')
+    : T('已離開 MP 測試模式（做過 RF 測試的話滑鼠會重開機）', 'MP test mode off (after an RF test the mouse reboots)'), 'ok');
 });
 $('mpReset').onclick = () => act(async () => {
   await request(AD(0xFF, 0x03), isAd(0xFF));
   mpState(false);
-  log(T('滑鼠重開機中', 'Mouse rebooting'), 'system');
+  log(rfOnDongle ? T('dongle 重開機中', 'Dongle rebooting') : T('滑鼠重開機中', 'Mouse rebooting'), 'system');
 });
 
 // AD 02: the customer's production tool sends R G B in B3..B5; mice from these versions (BCD,
@@ -2029,6 +2038,7 @@ function rfSend(b3, b4) {
     const type = b3 === 2 ? 3 : +$('rfType').value;
     const step = ch === 40 ? sw : 0;     // 0 off channel 40: a mouse before 0.97 sweeps on any non-zero step
     await request(AD(0x01, b3, b4, mode, +$('rfPow').value, ch, len, type, 0xFF, 0xFF, step & 0xFF, step >> 8), isAd(0x01));
+    if (role === 'dongle') rfOnDongle = true;   // 0.39: the dongle's radio, its link is down now
     const what = b3 === 2 ? T('全載波', 'Carrier') : (b4 ? T('接收', 'Receive') : T('發射', 'Transmit'));
     const m = $('rfMode').selectedOptions[0].text, pw = $('rfPow').value;
     out('rfOut', T(`${what.zh}已送出（${m}、頻道 ${ch}、${pw} dBm）`, `${what.en} sent (${m}, channel ${ch}, ${pw} dBm)`));
@@ -2047,8 +2057,13 @@ $('rfCount').onclick = () => act(async () => {
 $('rfStop').onclick = () => act(async () => {
   await request(AD(0xFF, 0x02), isAd(0xFF));
   mpState(false);
-  out('rfOut', T('已停止，滑鼠重開機中（重新連接後再測）', 'Stopped, the mouse is rebooting (reconnect to test again)'));
-  log(T('RF 測試停止：離開 MP 測試，滑鼠重開機', 'RF test stopped: MP test off, the mouse reboots'), 'system');
+  if (role === 'dongle') {
+    out('rfOut', T('已停止，dongle 重開機中（回到 2.4G；重新連接後再測）', 'Stopped, the dongle is rebooting (back to 2.4G; reconnect to test again)'));
+    log(T('RF 測試停止：dongle 重開機', 'RF test stopped: the dongle reboots'), 'system');
+  } else {
+    out('rfOut', T('已停止，滑鼠重開機中（重新連接後再測）', 'Stopped, the mouse is rebooting (reconnect to test again)'));
+    log(T('RF 測試停止：離開 MP 測試，滑鼠重開機', 'RF test stopped: MP test off, the mouse reboots'), 'system');
+  }
 });
 
 $('piMac').onclick = () => act(async () => {
