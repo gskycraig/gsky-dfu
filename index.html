@@ -780,7 +780,7 @@
             <div class="row">
               <label><span data-en="Sensor mode">sensor 模式</span> <select id="apPerf"></select></label>
             </div>
-            <p class="note" data-en="Acts on RYVE WIRED from 0.18, on 2.4G (the cable always runs the corded table): 0 Performance (basic) = the sensor table follows the report rate (from 0.19: 125 Hz office, 250 / 500 Hz low power, 1000 / 2000 / 4000 Hz the high performance tables at about 1.3 / 2.0 / 3.5 mA, 8000 Hz corded); 1 Power saving (from 0.36) = the low power table at every report rate (125 Hz office) - the least current, but 2000 Hz and above may not keep up; 2 Full speed and 3 20K = the sensor's corded table at every report rate, as on the cable (no rest, about 13 mA - shorter battery life). On this sensor 2 and 3 do the same. From 0.36 the mode is sensor block byte 3 (0 - 3); up to 0.35 it was byte 3 (full speed) / byte 4 (20K). Other models only store the value.">RYVE WIRED 0.18 起有作用（2.4G；插線時一律用有線模式表）：0 性能（基礎）＝感測器的表跟著回報率（0.19 起：125 Hz 辦公表，250／500 Hz 省電表，1000／2000／4000 Hz 高性能表、約 1.3／2.0／3.5 mA，8000 Hz 有線模式表）；1 省電（0.36 起）＝不管回報率都用省電表（125 Hz 用辦公表），最省電，但 2000 Hz 以上可能跟不上；2 全速、3 20K＝不管回報率都用感測器的有線模式表，和插線時一樣（不進 rest，約 13 mA，電池較不耐用）。這顆感測器上 2 和 3 效果相同。0.36 起模式寫在 Sensor 區塊 byte 3（0～3）；0.35 以前是 byte 3（全速）／byte 4（20K）。其他機種只儲存這個值。</p>
+            <p class="note" data-en="Acts on RYVE WIRED from 0.18, on 2.4G (the cable always runs the corded table): 0 Performance (basic) = the sensor table follows the report rate (from 0.19: 125 Hz office, 250 / 500 Hz low power, 1000 / 2000 / 4000 Hz the high performance tables at about 1.3 / 2.0 / 3.5 mA, 8000 Hz corded); 1 Power saving (from 0.36) = the low power table at every report rate (125 Hz office) - the least current, but 2000 Hz and above may not keep up; 2 Full speed and 3 20K = the sensor's corded table at every report rate, as on the cable (no rest, about 13 mA - shorter battery life). On this sensor 2 and 3 do the same. 4 Battle (the newest 0.40 on) = the corded table at every report rate, the highest transmit power whatever the TX power setting says, and the infrared emitters of the buttons and the wheel lit all the time; after 10 s without activity the emitters go back to pulses until the mouse is used again. The most current of all modes. On the cable it does nothing. From 0.36 the mode is sensor block byte 3 (0 - 4); up to 0.35 it was byte 3 (full speed) / byte 4 (20K). Other models only store the value.">RYVE WIRED 0.18 起有作用（2.4G；插線時一律用有線模式表）：0 性能（基礎）＝感測器的表跟著回報率（0.19 起：125 Hz 辦公表，250／500 Hz 省電表，1000／2000／4000 Hz 高性能表、約 1.3／2.0／3.5 mA，8000 Hz 有線模式表）；1 省電（0.36 起）＝不管回報率都用省電表（125 Hz 用辦公表），最省電，但 2000 Hz 以上可能跟不上；2 全速、3 20K＝不管回報率都用感測器的有線模式表，和插線時一樣（不進 rest，約 13 mA，電池較不耐用）。這顆感測器上 2 和 3 效果相同。4 戰鬥（最新的 0.40 起）＝不管回報率都用有線模式表、不管發射功率怎麼設都用最高功率、左右鍵和滾輪的紅外線發光端一直亮著；停手 10 秒後發光端改回脈衝，再動就恢復。所有模式裡最耗電，插線時沒有作用。0.36 起模式寫在 Sensor 區塊 byte 3（0～4）；0.35 以前是 byte 3（全速）／byte 4（20K）。其他機種只儲存這個值。</p>
             <div class="table-wrap"><table id="apDpi" class="ap-table">
               <thead><tr><th data-en="Level">段</th><th data-en="On">啟用</th><th>X DPI</th><th>Y DPI</th><th data-en="LED colour">燈色</th></tr></thead><tbody></tbody>
             </table></div>
@@ -2283,12 +2283,13 @@ $('apEraseAll').onclick = () => act(async () => {
     $('apLevel').add(new Option(String(i), String(i)));
   }
   RATES.forEach((r, i) => { $('apWired').add(new Option(r, String(i))); $('apWl').add(new Option(r, String(i))); });
-  // Sensor mode 0 .. 3 (GM855GT 0.36: sensor block 3 alone; 0.18 .. 0.35: block 3 / 4 flags,
+  // Sensor mode 0 .. 4 (4 = battle, 0.40 of 2026-12-16 on; GM855GT 0.36: sensor block 3 alone; 0.18 .. 0.35: block 3 / 4 flags,
   // senMode*() below). T() is a zh / en pair, not a string: the text goes in with put(),
   // which also follows the language.
   const opt = (id, t, v) => { const o = new Option('', String(v)); put(o, t); $(id).add(o); };
   [T('0：性能模式（預設）', '0: Performance (default)'), T('1：省電模式', '1: Power saving'),
-    T('2：全速模式（sensor 有線配置）', '2: Full speed (sensor wired setup)'), T('3：20K 模式', '3: 20K')]
+    T('2：全速模式（sensor 有線配置）', '2: Full speed (sensor wired setup)'), T('3：20K 模式', '3: 20K'),
+    T('4：戰鬥模式（2.4G 專用）', '4: Battle (2.4G only)')]
     .forEach((t, i) => opt('apPerf', t, i));
   // TX power: system block 50 rfPowerMode - 0xF0 auto, 0xF1 maximum, 0 .. 8 = that many dBm.
   opt('apRf', T('自動', 'Auto'), 240);
@@ -2309,16 +2310,17 @@ function pyShow(v) {
 $('apPyRange').oninput = () => pyShow($('apPyRange').value);
 $('apPyOff').onchange = () => pyShow($('apPyOff').value);
 
-// The sensor mode: one byte (block 3 = 0 .. 3) on a GM855 mouse from 0.36; before that two
+// The sensor mode: one byte (block 3 = 0 .. 4) on a GM855 mouse from 0.36; before that two
 // flags (block 3 = full speed, block 4 = 20K) and no power saving.
 const senModeByte = () => apMouseVer !== null && apMouseVer >= 0x0036 && devModel.startsWith('GM855');
 function senModeGet(s) {
-  if (senModeByte()) return s[SS.FBLOOD] ? 3 : Math.min(s[SS.FSPEED], 3);
+  if (senModeByte()) return s[SS.FBLOOD] ? 3 : Math.min(s[SS.FSPEED], 4);
   return s[SS.FBLOOD] ? 3 : s[SS.FSPEED] ? 2 : 0;
 }
 function senModeSet(s, m) {
   if (senModeByte()) { s[SS.FSPEED] = m; s[SS.FBLOOD] = 0; return; }
   if (m === 1) throw Err(T('省電模式要滑鼠韌體 0.36 以上', 'Power saving needs mouse firmware 0.36 or later'));
+  if (m === 4) throw Err(T('戰鬥模式要較新的滑鼠韌體', 'Battle mode needs newer mouse firmware'));
   s[SS.FSPEED] = m === 2 ? 1 : 0;
   s[SS.FBLOOD] = m === 3 ? 1 : 0;
 }
@@ -2370,10 +2372,15 @@ $('apSetSen').onclick = () => act(async () => {
   s[SS.PYEN] = $('apPyEn').checked ? 1 : 0;
   s[SS.PYOFF] = pyShow($('apPyOff').value) & 0xFF;
   if (apMouseVer === null) await apVersions();
-  senModeSet(s, +$('apPerf').value);
+  const wantMode = +$('apPerf').value;
+  senModeSet(s, wantMode);
   await request([0x1A, 0x04, prof(), 0x01, ...s], r => is(0x04)(r) && r[3] === 0x01);
   log(T('Sensor 參數已寫入（未存檔），讀回確認', 'Sensor settings written (not saved); reading back'), 'ok');
   await getSen();
+  // An older firmware stores an unknown mode as 0.
+  if (wantMode === 4 && senModeGet(senRaw) !== 4) {
+    throw Err(T('這版滑鼠韌體沒有戰鬥模式，已變成性能模式；其他參數有寫入', 'This mouse firmware has no battle mode: it is now in performance mode. The other settings were written.'));
+  }
 });
 
 // ── AP: system block ────────────────────────────────────────────────────────
