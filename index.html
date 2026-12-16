@@ -819,8 +819,41 @@
               <label><span data-en="window">視窗</span> <input type="number" id="apWdEnd" class="narrow" min="1" max="65535"> ms</label>
               <label><span data-en="2.4G TX power">2.4G 發射功率</span> <select id="apRf"></select></label>
             </div>
+            <div class="row">
+              <label><input type="checkbox" id="apDpiCombo"> <span data-en="DPI quick switch (back + forward held 3 s)">DPI 快捷切換（B4 後退＋B5 前進長按 3 秒）</span></label>
+            </div>
+            <p class="note" data-en="RYVE WIRED only. Needs the newest 0.40 firmware to be switched off; before that it is always on.">只有 RYVE WIRED 有這個功能。要最新的 0.40 韌體才能關閉，更早的版本固定開啟。</p>
             <p class="note" data-en="Both act on RYVE WIRED from 0.18; other models only store them. Wheel guard: the first detent after a pause is not sent, it only starts the timing; detents within the ignore time are dropped too, the later ones are sent. A detent later than the window after the one before it counts as a first again (ignore 10 / window 2000: a lone detent does nothing, a scroll loses only its first detent). TX power: Auto = +6 dBm on a failure, +2 (8000 Hz) / 0 dBm once stable; Maximum = +8 dBm all the time (long range mode, more current); the others hold that level.">兩項都是 RYVE WIRED 0.18 起有作用，其他機種只儲存。滾輪防誤觸：停一陣子後的第一格不送，只開始計時；「忽略」時間內的也不送，之後的才送；距離上一格超過「視窗」時間，下一格又算第一格（忽略 10／視窗 2000：單撥一格沒反應，連續滾動只少第一格）。發射功率：自動＝失敗時 +6 dBm，穩定後 +2（8000 Hz）／0 dBm；最大＝固定 +8 dBm（超遠距離模式，較耗電）；其餘＝固定該功率。</p>
             <p class="note" data-en="With wake on key and on motion both off, the mouse still wakes on a key (or it could never wake). Deep sleep = the total idle seconds (spec 60 / 120 / 180 / 300 / 600 / 1200 / 1800, default 300). 2.4G: the mouse powers off, as with DPI held 3 s, and needs DPI held to start again; BLE: deep sleep, any motion wakes it. Standby after 2 s idle, light sleep after 10 s. 0 = never; under 10 becomes 10. The rate tables, key types, motor and the other fields keep the values read.">按鍵喚醒和移動喚醒都關掉時，滑鼠仍保留按鍵喚醒（否則叫不醒）。深睡是停手到底的總秒數（規格 60／120／180／300／600／1200／1800，預設 300）：2.4G 到時間關機，和 DPI 按 3 秒關機相同，要按住 DPI 才能再開機；BLE 到時間進深睡，動一下就醒。停手 2 秒待機、10 秒淺睡。0 = 不睡；小於 10 會被改成 10。回報率表、按鍵類型、馬達等其餘欄位保留讀到的值。</p>
+          </section>
+
+          <section class="sec">
+            <h3><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><span data-en="Lighting (02 / 82)">燈效（02／82）</span></h3>
+            <div class="row">
+              <button class="btn" data-need="any" id="apGetLight" data-en="Read">讀取</button>
+              <button class="btn primary" data-need="any" data-loaded="light" id="apSetLight" data-en="Write">寫入</button>
+              <span id="apLightNo" class="sub" hidden data-en="This firmware has no lighting effects">這版韌體沒有燈效功能</span>
+            </div>
+            <div class="row">
+              <label><span data-en="Effect">燈效</span> <select id="apLtEffect"></select></label>
+              <label id="apLtColorRow"><span data-en="Colour">顏色</span> <select id="apLtColor"></select></label>
+              <label id="apLtCustomRow"><span data-en="Custom colour">自訂顏色</span> <input type="color" id="apLtCustom" value="#ffffff"></label>
+              <label id="apLtBrightRow"><span data-en="Brightness">亮度</span> <select id="apLtBright"></select></label>
+              <label id="apLtSpeedRow"><span data-en="Speed">速度</span> <select id="apLtSpeed"></select></label>
+              <label id="apLtSleepRow"><span data-en="Dark after">閒置後關燈</span> <input type="number" id="apLtSleep" class="narrow" min="0" max="65535" value="0"> <span data-en="s (0 = not before the sleep)">秒（0 = 睡眠前不關）</span></label>
+            </div>
+            <p class="note" data-en="RYVE WIRED only (needs the newest 0.40 firmware). The mouse has one lamp, shared with the status: pairing, reconnecting, charging / full, low battery and the DPI colour come first, the effect shows the rest of the time. On a cable the charge status has the lamp, so a write shows the effect for 5 seconds only; see it for good on 2.4G. The lamp is dark asleep. An effect uses more battery.">只有 RYVE WIRED 有這個功能（要最新的 0.40 韌體）。滑鼠只有一顆燈，和狀態燈共用：配對、回連、充電／充滿、低電、切 DPI 優先，其他時間才顯示燈效。插線時燈要顯示充電狀態，寫入後只預覽 5 秒；要看完整效果請用 2.4G。睡眠時熄燈。開啟燈效會比較耗電。</p>
+          </section>
+
+          <section class="sec">
+            <h3><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="18" r="2"/><path d="M8.5 13.5a5 5 0 0 1 7 0"/><path d="M5 10a10 10 0 0 1 14 0"/></svg><span data-en="Receiver lighting (F6)">接收器燈效（F6）</span></h3>
+            <div class="row">
+              <button class="btn" data-need="dongle" id="apGetRxl" data-en="Read">讀取</button>
+              <button class="btn primary" data-need="dongle" data-loaded="rxl" id="apSetRxl" data-en="Write (saved at once)">寫入（立即保存）</button>
+              <label><span data-en="Mode">燈效模式</span> <select id="apRxl"></select></label>
+              <span id="apRxlNo" class="sub" hidden data-en="This receiver firmware has no lighting modes">這版接收器韌體沒有燈效模式</span>
+            </div>
+            <p class="note" data-en="Connect the receiver (RYVE, newest 0.40 firmware). The lamp is lit only while the mouse is linked. Polling rate: 125 white, 250 yellow, 500 orange, 1000 green, 2000 cyan, 4000 blue, 8000 Hz purple. Battery: 61–100 % green, 31–60 % yellow, 11–30 % orange, 10 % or less red. Low battery: white, red while the battery is low.">要連接接收器（RYVE，最新的 0.40 韌體）。滑鼠連線時才亮。輪詢率：125 白、250 黃、500 橙、1000 綠、2000 青、4000 藍、8000 Hz 紫。電量梯度：61～100 % 綠、31～60 % 黃、11～30 % 橙、10 % 以下紅。低壓：平時白燈，低電時紅燈。</p>
           </section>
 
           <section class="sec">
@@ -1004,7 +1037,7 @@ let cancel = false;
 let waiter = null;     // { match, resolve, timer }
 let chain = Promise.resolve();
 let piLoaded = false;  // product info read from this device (write only after a read)
-let apLoaded = {};     // AP settings blocks read from this device: sen / sys / keys / mac (write after a read)
+let apLoaded = {};     // AP settings blocks read from this device: sen / sys / light / rxl / keys / mac (write after a read)
 let apAuto = false;    // the AP tab has read this device once
 let curTab = 'dfu';
 
@@ -2201,6 +2234,7 @@ async function apAutoLoad() {
   apAuto = true;
   log(T('AP 設定：讀取裝置…', 'AP settings: reading the device…'), 'system');
   try {
+    if (role === 'dongle') await rxlSend(0, 0);
     if (!await apVersions()) {
       log(T('滑鼠沒有連上 dongle，只讀到 dongle；滑鼠連上後按「全部重讀」', 'The mouse is not linked to the dongle, only the dongle answered; press “Read all” once it is'), 'system');
       return;
@@ -2211,7 +2245,7 @@ async function apAutoLoad() {
       $('apProf').value = String(st[12]);
       put($('apActive'), T(`使用中 profile：${st[12]}（已自動選取）`, `Active profile: ${st[12]} (selected)`));
     }
-    await getSen(); await getSys(); await getKeys(); await getMac();
+    await getSen(); await getSys(); await getLight(); await getKeys(); await getMac();
     log(T('AP 設定：讀取完成', 'AP settings: read'), 'ok');
   } catch (err) {
     log(J(T('AP 設定讀取失敗：', 'AP settings: reading failed: '), errT(err)), 'err');
@@ -2395,6 +2429,7 @@ async function getSys() {
   DB.forEach(([id, o]) => { $(id).value = sysRaw[o]; });
   $('apFastL').checked = !!(sysRaw[SY.FAST] & 1);
   $('apFastR').checked = !!(sysRaw[SY.FAST] & 2);
+  $('apDpiCombo').checked = !(sysRaw[SY.FAST] & 0x80);      // GM855GT 0.40.0+2: 1 = off
   $('apWheelRev').checked = !!sysRaw[SY.WREV];
   $('apBtnWake').checked = !!sysRaw[SY.BWAKE];
   $('apMoveWake').checked = !!sysRaw[SY.MWAKE];
@@ -2426,7 +2461,8 @@ $('apSetSys').onclick = () => act(async () => {
     if (!(v >= 0 && v <= 20)) throw Err(T('去彈跳要 0～20 ms', 'Debounce must be 0–20 ms'));
     s[o] = v;
   }
-  s[SY.FAST] = (s[SY.FAST] & ~3) | ($('apFastL').checked ? 1 : 0) | ($('apFastR').checked ? 2 : 0);
+  const comboOff = !$('apDpiCombo').checked;
+  s[SY.FAST] = (s[SY.FAST] & ~0x83) | ($('apFastL').checked ? 1 : 0) | ($('apFastR').checked ? 2 : 0) | (comboOff ? 0x80 : 0);
   s[SY.WREV] = $('apWheelRev').checked ? 1 : 0;
   s[SY.BWAKE] = $('apBtnWake').checked ? 1 : 0;
   s[SY.MWAKE] = $('apMoveWake').checked ? 1 : 0;
@@ -2443,6 +2479,111 @@ $('apSetSys').onclick = () => act(async () => {
   await request([0x1A, 0x04, prof(), 0x02, ...s], r => is(0x04)(r) && r[3] === 0x02);
   log(T('系統參數已寫入（未存檔），讀回確認', 'System settings written (not saved); reading back'), 'ok');
   await getSys();
+  // An older firmware clears the bit: the quick switch stays on.
+  if (comboOff && !(sysRaw[SY.FAST] & 0x80)) {
+    throw Err(T('這版滑鼠韌體不能關閉 DPI 快捷切換；其他參數有寫入', 'This mouse firmware cannot switch the DPI quick switch off. The other settings were written.'));
+  }
+});
+
+// ── AP: lighting (GM855GT 0.40, mouse_light.h) ──────────────────────────────
+// 143 B in 3 pages: sleep s LE16, the effect (0 off 1 solid 2 spectrum 3 breathing), then 28 B
+// for each effect 1 .. 3: type colour speed brightness direction fade custom[3] back[3]
+// levels[6] ms[5] LE16 - three of each table used. The spectrum's colour is always 255.
+const LT = { LEN: 28, COLOR: 1, SPEED: 2, BRIGHT: 3, CUSTOM: 6, BTAB: 12, STAB: 18 };
+const ltAt = e => 3 + (e - 1) * LT.LEN;
+let ltRaw = null;
+const ltInfo = e => ltRaw.slice(ltAt(e), ltAt(e) + LT.LEN);
+(function buildLight() {
+  const opt = (id, t, v) => { const o = new Option('', String(v)); put(o, t); $(id).add(o); };
+  [T('0：關閉（預設）', '0: Off (default)'), T('1：常亮', '1: Solid'), T('2：光譜（七色）', '2: Spectrum (7 colours)'), T('3：呼吸', '3: Breathing')]
+    .forEach((t, v) => opt('apLtEffect', t, v));
+  [T('紅', 'Red'), T('藍', 'Blue'), T('綠', 'Green'), T('紫', 'Purple'), T('青', 'Cyan'), T('黃', 'Yellow'), T('白', 'White'), T('自訂', 'Custom')]
+    .forEach((t, i) => opt('apLtColor', t, i));
+  opt('apLtColor', T('七彩輪流（只有呼吸）', 'All colours in turn (breathing only)'), 255);
+  [T('最暗', 'Dim'), T('中等', 'Medium'), T('最亮', 'Bright')].forEach((t, i) => opt('apLtBright', t, i));
+  [T('最慢', 'Slow'), T('中等', 'Medium'), T('最快', 'Fast')].forEach((t, i) => opt('apLtSpeed', t, i));
+  [T('0：關閉', '0: Off'), T('1：輪詢率燈效', '1: Polling rate'), T('2：電量梯度燈效', '2: Battery level'), T('3：低壓燈效（預設）', '3: Low battery (default)')]
+    .forEach((t, v) => opt('apRxl', t, v));
+})();
+// The fields the chosen effect uses.
+function ltFields() {
+  const e = +$('apLtEffect').value, c = $('apLtColor').value;
+  const show = (id, on) => { $(id).style.display = on ? '' : 'none'; };
+  show('apLtColorRow', e === 1 || e === 3);
+  show('apLtCustomRow', (e === 1 || e === 3) && c === '7');
+  show('apLtSpeedRow', e >= 2);
+  show('apLtBrightRow', e > 0); show('apLtSleepRow', e > 0);
+}
+// The chosen effect's own settings, from the data read.
+function ltShow() {
+  const e = +$('apLtEffect').value;
+  if (ltRaw && e > 0) {
+    const i = ltInfo(e);
+    if (e !== 2) $('apLtColor').value = String(i[LT.COLOR]);
+    $('apLtSpeed').value = String(i[LT.SPEED]);
+    $('apLtBright').value = String(i[LT.BRIGHT]);
+    $('apLtCustom').value = toHexColor(i[LT.CUSTOM], i[LT.CUSTOM + 1], i[LT.CUSTOM + 2]);
+  }
+  ltFields();
+}
+$('apLtEffect').onchange = ltShow;
+$('apLtColor').onchange = ltFields;
+async function getLight() {
+  const raw = [];
+  for (let p = 0; p < 3; p++) {
+    const b = await request([0x1A, 0x82, prof(), p], r => is(0x82)(r) && r[3] === p);
+    raw.push(...b.slice(4, 64));
+  }
+  ltRaw = raw;
+  // A firmware without effects answers 3 (its "off") and nothing else: its speed tables are 0.
+  const ok = le16(ltRaw, ltAt(1) + LT.STAB) >= 1000;
+  $('apLightNo').hidden = ok;
+  ['apLtEffect', 'apLtColor', 'apLtCustom', 'apLtSpeed', 'apLtBright', 'apLtSleep'].forEach(id => { $(id).disabled = !ok; });
+  $('apLtEffect').value = ok ? String(Math.min(ltRaw[2], 3)) : '0';
+  $('apLtSleep').value = le16(ltRaw, 0);
+  if (ok) ltShow(); else ltFields();
+  apLoaded.light = ok;
+  updateButtons();
+}
+$('apGetLight').onclick = () => act(getLight);
+$('apSetLight').onclick = () => act(async () => {
+  const e = +$('apLtEffect').value, sl = parseInt($('apLtSleep').value, 10);
+  if (!(sl >= 0 && sl <= 65535)) throw Err(T('閒置後關燈要 0～65535 秒', 'Dark after must be 0–65535 s'));
+  if (e > 0) {
+    const i = ltInfo(e);
+    i[LT.COLOR] = e === 2 ? 255 : +$('apLtColor').value;
+    if (e === 1 && i[LT.COLOR] === 255) throw Err(T('七彩輪流只能用在呼吸；常亮要變色請選光譜', 'All colours in turn is for breathing; for a changing solid lamp use the spectrum'));
+    i[LT.SPEED] = +$('apLtSpeed').value;
+    i[LT.BRIGHT] = +$('apLtBright').value;
+    fromHexColor($('apLtCustom').value).forEach((c, k) => { i[LT.CUSTOM + k] = c; });
+    await request([0x1A, 0x02, prof(), 3, e, ...i], r => is(0x02)(r) && r[3] === 3);
+  }
+  await request([0x1A, 0x02, prof(), 1, sl & 0xFF, sl >> 8], r => is(0x02)(r) && r[3] === 1);
+  await request([0x1A, 0x02, prof(), 2, e], r => is(0x02)(r) && r[3] === 2);
+  log(T('燈效已寫入（未存檔），讀回確認', 'Lighting written (not saved); reading back'), 'ok');
+  await getLight();
+});
+
+// The receiver's own lamp mode: 1A F6 00 read, 01 write B4. Answer B3 0 OK / 1 refused / 2 not
+// stored, B4 the mode, B5 'L'. An older receiver relays F6: the mouse echoes it (B5 0), or
+// the receiver says the mouse is unreachable (8A 01 state 0).
+async function rxlSend(w, mode) {
+  const b = await request([0x1A, 0xF6, w, 0, mode], r => is(0xF6, w)(r) || (is(0x8A, 0x01)(r) && r[3] === 0));
+  const ok = b[1] === 0xF6 && b[5] === 0x4C;
+  $('apRxlNo').hidden = ok;
+  $('apRxl').disabled = !ok;
+  apLoaded.rxl = ok;
+  if (ok) $('apRxl').value = String(b[4]);
+  updateButtons();
+  return ok ? b : null;
+}
+$('apGetRxl').onclick = () => act(() => rxlSend(0, 0));
+$('apSetRxl').onclick = () => act(async () => {
+  const b = await rxlSend(1, +$('apRxl').value);
+  if (!b) throw Err(T('這版接收器韌體沒有燈效模式', 'This receiver firmware has no lighting modes'));
+  if (b[3] === 2) throw Err(T('接收器燈效已改變，但沒有存進 flash', 'The receiver lighting changed but was not stored'));
+  if (b[3]) throw Err(T('接收器拒絕這個燈效模式', 'The receiver refused this mode'));
+  log(T('接收器燈效已寫入並保存', 'Receiver lighting written and saved'), 'ok');
 });
 
 // ── AP: keys ────────────────────────────────────────────────────────────────
